@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hexbound — Hex Map Generator</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{--bg:#101714;--panel:#19231e;--panel2:#202d26;--line:#35463b;--ink:#edf3e9;--muted:#a9b9aa;--accent:#b7d69b;--gold:#e8c77b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#23352a 0,#101714 58%);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.brand-mark{font-size:32px}.brand h1{font:700 23px Georgia,serif;margin:0;letter-spacing:.04em}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+button,select,input{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:9px 13px;border-radius:9px;cursor:pointer}button:hover{border-color:var(--accent);background:#2a3a30}button.primary{background:var(--accent);color:#172017;border-color:var(--accent);font-weight:700}button.danger{color:#ffb5a8}button:disabled{opacity:.45;cursor:not-allowed}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1500px;margin:auto;padding:24px clamp(12px,3vw,36px) 48px}
+.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:18px;flex-wrap:wrap}.intro h2{font:600 25px Georgia,serif;margin:0 0 4px}.intro p{margin:0;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.panel{background:rgba(25,35,30,.94);border:1px solid var(--line);border-radius:14px;overflow:hidden}.map-panel{min-height:520px}.panel-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.panel-head strong{font:600 16px Georgia,serif}.hint{font-size:12px;color:var(--muted)}
+.map-scroll{overflow:auto;min-height:470px;padding:26px 20px;display:flex;align-items:center;justify-content:center;background-image:radial-gradient(#52645638 1px,transparent 1px);background-size:18px 18px}
+#mapSvg{display:block;max-width:none;overflow:visible}.hex{cursor:pointer;stroke:#0d1510;stroke-opacity:.55;stroke-width:2;fill:#293b30;transition:filter .12s,stroke .12s}.hex:hover{filter:brightness(1.25);stroke:#fff;stroke-width:3}.hex.unexplored{fill:#1a2820;stroke:#64766a;stroke-dasharray:5 4}.hex.selected{stroke:var(--gold);stroke-opacity:1;stroke-width:4}.hex-label{font:11px system-ui;fill:#f3f3e9;text-anchor:middle;pointer-events:none}.hex-emoji{font-size:22px;text-anchor:middle;pointer-events:none}.hex-feature{font-size:16px;text-anchor:middle;pointer-events:none}.hex-icon{font-family:"Font Awesome 6 Free";font-weight:900;font-size:22px;text-anchor:middle;pointer-events:none;fill:#fff}.hex-feature-icon{font-family:"Font Awesome 6 Free";font-weight:900;font-size:15px;text-anchor:middle;pointer-events:none;fill:#fff}.hex-coord{font:9px system-ui;fill:#c6d3c5;text-anchor:middle;pointer-events:none}.hex-ico{pointer-events:none}
+.sidebar{display:grid;gap:10px}.side-section{padding:0}.side-section>summary{list-style:none;cursor:pointer;padding:13px 15px;font:600 16px Georgia,serif;display:flex;align-items:center;justify-content:space-between;gap:10px}.side-section>summary::-webkit-details-marker{display:none}.side-section>summary::after{content:"＋";font:600 15px system-ui;color:var(--accent)}.side-section[open]>summary::after{content:"−"}.side-content{padding:0 15px 15px}.side-content h4{font:600 13px Georgia,serif;margin:12px 0 6px;color:var(--gold)}.json-example{white-space:pre-wrap;background:#0c1510;border:1px solid var(--line);border-radius:7px;padding:9px;font:11px/1.45 ui-monospace,monospace;color:#d7e6d1;margin:6px 0 0}.enc-builder-actions{display:grid;gap:7px;margin-top:12px}.enc-builder-actions button{font-size:12px;padding:8px}.enc-table{width:100%;border-collapse:collapse;font-size:11px;margin:5px 0 10px}.enc-table th,.enc-table td{padding:5px 4px;border-bottom:1px solid #ffffff14;text-align:left}.enc-table th{color:var(--muted);font-weight:600}.enc-table td:last-child,.enc-table th:last-child{text-align:right}.enc-out-title{font:600 14px Georgia,serif;color:var(--gold)}.statline{display:flex;justify-content:space-between;padding:5px 0;color:var(--muted);border-bottom:1px solid #ffffff0d}.statline b{color:var(--ink);font-weight:600}.legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.legend-item{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}.legend-item .sw{width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid #0d151088}.legend-item .sw svg{display:block}.legend-item .sw.plain{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.rollbox{background:#111b15;border:1px solid var(--line);padding:11px;border-radius:10px;margin-top:12px}.rollbox .rollnum{font:700 26px Georgia,serif;color:var(--gold)}.rollbox p{margin:3px 0;color:var(--muted);font-size:12px}
+.empty{color:var(--muted);text-align:center;max-width:430px;margin:auto}.empty .big{font-size:48px}.empty h3{font:600 21px Georgia,serif;color:var(--ink);margin:8px 0}.empty p{margin:0 0 14px}
+.modal-backdrop{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal-backdrop.show{display:flex}.modal{width:min(510px,100%);background:#1a251f;border:1px solid #506451;border-radius:16px;padding:22px;box-shadow:0 24px 80px #0009}.modal h2{font:600 23px Georgia,serif;margin:0 0 5px}.modal>p{color:var(--muted);margin:0 0 18px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted)}.field input,.field select{width:100%;padding:10px;background:#101914;border:1px solid var(--line);border-radius:8px;color:var(--ink)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.context-menu{position:fixed;z-index:30;display:none;width:250px;background:#1a251f;border:1px solid #647966;border-radius:12px;padding:13px;box-shadow:0 15px 45px #0009}.context-menu.show{display:block}.context-menu h3{margin:0 0 9px;font:600 16px Georgia,serif}.context-menu .field{margin-bottom:9px}.context-menu .actions{display:flex;gap:7px;justify-content:flex-end}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+
+.hex-tip{position:fixed;z-index:40;display:none;max-width:310px;background:#1a251f;border:1px solid #647966;border-radius:10px;padding:10px 12px;box-shadow:0 12px 36px #000a;pointer-events:none;font-size:12.5px;color:var(--ink)}.hex-tip.show{display:block}.hex-tip h4{margin:0;font:600 15px Georgia,serif}.hex-tip .tip-sub{color:var(--muted);font-size:11px;margin-bottom:5px}.hex-tip p{margin:0;color:var(--muted)}.tip-row{margin-top:5px;color:#d5e0d2}.tip-row b{color:var(--gold);font-weight:600;margin-right:3px}.tip-set span{color:var(--muted);font-size:11.5px}.tip-dim{color:var(--muted);font-size:11.5px}
+.route-controls{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.route-controls button{padding:7px 10px;font-size:13px}.side-section .field{margin-bottom:8px}.chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-bottom:10px}.chk input{margin-top:2px}.route-msg{color:#ffb5a8;font-size:12px;min-height:0}.route-msg:empty{display:none}
+.route-list{margin:0 0 8px;padding:0;list-style:none;max-height:190px;overflow:auto;font-size:12px}.route-list li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #ffffff0d;color:var(--muted)}.route-list li b{color:var(--ink);font-weight:600;margin-right:4px}.route-list .r{color:var(--gold);white-space:nowrap}
+.route-total{display:grid;gap:3px;background:#111b15;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:6px}.route-total div{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.route-total b{color:var(--gold);font:700 15px Georgia,serif}
+#mapSvg.route-mode .hex{cursor:crosshair}
+#mapSvg.draw-mode .hex{cursor:crosshair}
+.hex.draw-source{stroke:var(--gold);stroke-opacity:1;stroke-width:4;filter:brightness(1.3)}
+.hex.draw-neighbor{stroke:var(--accent);stroke-opacity:1;stroke-width:3;filter:brightness(1.15)}
+.legend-item .sw.round{border-radius:50%;width:26px;height:26px}.legend-item .sw.line{background:#33443a;width:34px}.legend-sub{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 7px}.legend-sub:first-of-type{margin-top:0}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.map-panel{min-height:380px}.map-scroll{min-height:350px}}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{background:#fff!important;color:#111}
+header,footer,.sidebar,.toolbar,.no-print,.panel-head,.modal-backdrop,.context-menu,#mapSubtitle,.intro .toolbar{display:none!important}
+main{max-width:none;padding:0}
+.intro{margin:0 0 6mm;display:block}.intro h2{font:700 20pt Georgia,serif;color:#111;margin:0}
+.workspace{display:block}
+.panel,.map-panel{background:#fff;border:0;border-radius:0;min-height:0;overflow:visible}
+.map-scroll{background:none;overflow:visible;min-height:0;padding:0;display:block}
+#mapSvg{display:block;width:100%!important;height:auto!important;max-height:var(--print-h,170mm);margin:0 auto}
+.hex{stroke:#2b362e;stroke-opacity:.8;stroke-width:1.5;filter:none}
+.hex.selected{stroke:#2b362e;stroke-opacity:.8;stroke-width:1.5}
+.hex.unexplored{fill:#f1f1f1;stroke:#888;stroke-opacity:1}
+.hex-label{fill:#555}.hex-coord{fill:#555}
+.route-layer,.hex-tip{display:none!important}
+.print-legend{display:flex!important;flex-wrap:wrap;gap:4mm 8mm;margin-top:6mm;padding-top:4mm;border-top:1px solid #bbb;color:#222;font-size:9pt;break-inside:avoid}
+.print-legend .legend-item{color:#222;font-size:9pt}
+
+/* Dungeon mode print styles */
+body.dungeon{background:#fff!important}
+body.dungeon .panel{background:#fff!important;border:0;border-radius:0}
+body.dungeon .dun-tabs{display:none!important}
+body.dungeon .dpane{display:block!important}
+body.dungeon #mapSvg{display:block;width:100%!important;height:auto!important;max-height:var(--print-h,170mm);margin:0 auto}
+body.dungeon .dun-key{display:block!important}
+}
+.print-legend{display:none}
+.modal{max-height:90vh;overflow-y:auto}.modal:has(#pane-config){width:min(1050px,96vw)}.extend-modal{width:min(760px,96vw)}.context-menu{max-height:calc(100vh - 16px);overflow-y:auto}.context-menu .actions{position:sticky;bottom:0;background:#1a251f;padding-top:6px}.setup-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.setup-tabs button.active{background:var(--accent);color:#172017}.setup-pane{display:none}.setup-pane.active{display:block}
+.config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.config-card{background:#111b15;border:1px solid var(--line);border-radius:10px;padding:11px}
+.config-card h3{font:600 15px Georgia,serif;margin:0 0 8px}.config-card input,.config-card textarea{width:100%;padding:8px;background:#101914;border:1px solid var(--line);border-radius:7px;color:var(--ink)}
+.config-card textarea{min-height:100px;font:12px ui-monospace,monospace}.config-note{font-size:11px;color:var(--muted)}
+.route-config{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.config-grid,.route-config{grid-template-columns:1fr}}
+.dun-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:14px}.dun-tabs button.active{background:var(--accent);color:#172017}.dpane{display:none}.dpane.active{display:block}
+.mode-btn{margin-left:6px;font-size:12px;padding:6px 10px}
+body:not(.dungeon) .dun-only,body.dungeon .hex-only{display:none!important}
+body.dungeon{--bg:#17110b;--panel:#2a2016;--panel2:#3b2d1d;--line:#5c4630;--ink:#f2e7d4;--muted:#c4ac8b;--accent:#d9a65c;--gold:#f2c46f;background:radial-gradient(ellipse at top,#44301d 0,#17110b 60%)}
+body.dungeon .panel{background:rgba(42,32,22,.94)}body.dungeon button:hover{background:#4a3825}
+body.dungeon .modal,body.dungeon .context-menu,body.dungeon .hex-tip,body.dungeon .context-menu .actions{background:#2a2016;border-color:#6b5238}
+body.dungeon .rollbox,body.dungeon .config-card,body.dungeon .route-total,body.dungeon .json-example{background:#1d150d}
+body.dungeon .field input,body.dungeon .field select,body.dungeon .config-card input,body.dungeon .config-card textarea{background:#1b130c}
+body.dungeon button.primary,body.dungeon .dun-tabs button.active{color:#26180a}
+body.dungeon .map-scroll{background-image:radial-gradient(#6b523438 1px,transparent 1px)}
+.dun-key{display:none}
+#floorSel{appearance:none;-webkit-appearance:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 32px 8px 12px;font:600 13px Georgia,serif;cursor:pointer;min-width:160px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d9a65c' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+#floorSel:hover{border-color:var(--accent)}
+#floorSel:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px #d9a65c33}
+body.dungeon #floorSel{background-color:var(--panel2);color:var(--ink)}
+.shape-lib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px;max-height:min(42vh,360px);overflow-x:hidden;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;box-sizing:border-box;width:100%}
+.shape-lib-grid::-webkit-scrollbar{width:8px}.shape-lib-grid::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.shape-tile{position:relative;aspect-ratio:1;min-width:0;background:#1d150d;border:1px solid var(--line);border-radius:7px;cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;user-select:none;transition:border-color .12s,background .12s;box-sizing:border-box}
+.shape-tile:hover{border-color:var(--accent);background:#2a1f14}
+.shape-tile:active,.shape-tile.dragging{cursor:grabbing;opacity:.7;border-color:var(--gold)}
+.shape-tile svg{display:block;width:100%;height:auto;max-height:36px}
+.shape-tile .slabel{font-size:8px;color:var(--muted);text-align:center;margin-top:2px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shape-tile .srot{position:absolute;top:2px;right:3px;font-size:8px;color:var(--gold);font-weight:700}
+.shape-hint{font-size:11px;color:var(--muted);margin:0 0 6px}
+.secret-door-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.secret-door-row .chk{margin:0}
+.section-nav{display:none;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.section-nav.show{display:flex}
+.section-nav .snav-btn{min-width:34px;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.section-nav .snav-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.section-nav .snav-btn:disabled{opacity:.28;cursor:default}
+.section-nav .snav-label{font:600 12px Georgia,serif;color:var(--gold);padding:0 6px;white-space:nowrap}
+@media print{.section-nav{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="brand-mark" id="brandMark"><i class="fa-solid fa-compass"></i></div><div><h1 id="brandTitle">HEXBOUND</h1><p id="brandSub">Wilderness map generator & explorer</p></div><button id="modeBtn" class="mode-btn no-print" title="Switch between the overland hex map and the dungeon generator">⇄ DUNGEONCRAWL</button></div>
+  <div class="toolbar no-print">
+    <button id="newMapBtn" class="primary">＋ New map</button>
+    <button id="extendMapBtn" disabled>＋ Extend map</button>
+    <button id="exportJsonBtn">Export JSON</button>
+    <button id="importJsonBtn">Import JSON</button>
+    <button id="pdfBtn">Export PDF</button>
+    <input id="fileInput" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <div class="intro"><div><h2 id="mapTitle">Uncharted Territory</h2><p id="mapSubtitle">Create a map, then explore neighboring hexes as your party travels.</p></div><div class="toolbar no-print"><select id="floorSel" class="dun-only" style="display:none" title="Dungeon floor"></select><button id="rollSelectedBtn" class="hex-only" disabled><i class="fa-solid fa-dice"></i> Roll selected hex</button>
+    <button id="autoRollBtn" class="hex-only" disabled><i class="fa-solid fa-wand-magic-sparkles"></i> Explore all remaining</button><button id="regenBtn" class="hex-only" disabled><i class="fa-solid fa-road"></i> Re-roll roads, rivers &amp; encounters</button>
+    <button id="drawRoadBtn" class="hex-only" title="Draw roads: click a hex, then click a neighbor"><i class="fa-solid fa-road"></i> Draw Road</button>
+    <button id="drawRiverBtn" class="hex-only" title="Draw rivers: click a hex, then click a neighbor"><i class="fa-solid fa-water"></i> Draw River</button>
+    <button id="clearSelectionBtn" class="hex-only" disabled>Clear selection</button></div></div>
+  <div class="workspace">
+    <section class="panel map-panel">
+      <div class="panel-head">
+        <strong id="panelTitle">Overland map</strong>
+        <span class="hint" id="panelHint">Left-click an unexplored hex to explore · Right-click any hex to edit</span>
+        <div class="section-nav hex-only" id="sectionNav" aria-label="Map section navigation">
+          <button type="button" class="snav-btn" id="navW" title="West section" disabled>◀</button>
+          <button type="button" class="snav-btn" id="navN" title="North section" disabled>▲</button>
+          <button type="button" class="snav-btn" id="navS" title="South section" disabled>▼</button>
+          <button type="button" class="snav-btn" id="navE" title="East section" disabled>▶</button>
+          <span class="snav-label" id="sectionLabel"></span>
+        </div>
+      </div>
+      <div class="map-scroll" id="mapScroll">
+        <div class="empty hex-only" id="emptyState"><div class="big"><i class="fa-solid fa-hexagon"></i></div><h3>Your world is waiting</h3><p>Set the map size and starting terrain. Your starting hex will be placed near the center of a blank grid.</p><button class="primary" id="startBtn">Create a new map</button></div>
+        <div class="empty dun-only" id="dunEmpty"><div class="big"><i class="fa-solid fa-dungeon"></i></div><h3>The depths are waiting</h3><p>Pick a dungeon type and difficulty to generate a dungeon from 6×6 square blocks.</p><button class="primary" id="startDunBtn">Create a new dungeon</button></div>
+        <svg id="mapSvg" xmlns="http://www.w3.org/2000/svg" style="display:none" role="img" aria-label="Hex map"></svg>
+      </div>
+      <div class="print-legend" id="printLegend"></div><div class="dun-key" id="dunKey"></div>
+    </section>
+    <aside class="sidebar">
+      <details class="panel side-section hex-only"><summary>Map details</summary><div class="side-content"><div class="statline"><span>Total hexes</span><b id="totalStat">—</b></div><div class="statline"><span>Explored</span><b id="exploredStat">—</b></div><div class="statline"><span>Unexplored</span><b id="unexploredStat">—</b></div><div class="statline"><span>Landmarks / secrets / resources</span><b id="specialStat">—</b></div><div class="statline"><span>Settlements found</span><b id="settleStat">—</b></div><div class="statline"><span>Encounters found</span><b id="encStat">—</b></div><div id="rollInfo" class="rollbox" style="display:none"><div class="hint">Last exploration roll</div><div class="rollnum" id="rollNumbers">—</div><p id="rollDescription"></p></div></div></details>
+      <details class="panel side-section hex-only" id="routePanel"><summary>Route calculator</summary><div class="side-content"><div class="route-controls"><button id="routeModeBtn">Plan route</button><button id="routeUndoBtn" disabled>Undo</button><button id="routeClearBtn" disabled>Clear</button></div><div class="route-config">
+<div class="field"><label for="partySpeed">Party Speed (feet)</label><select id="partySpeed"><option>10</option><option>15</option><option>20</option><option selected>25</option><option>30</option><option>35</option><option>40</option><option>50</option><option>60</option></select></div>
+<div class="field"><label for="mountToggle">Travel mode</label><select id="mountToggle"><option value="party">On foot</option><option value="mount">Mounted</option></select></div>
+<div class="field"><label for="mountSpeed">Mount Speed (feet)</label><select id="mountSpeed"><option>20</option><option>25</option><option>30</option><option selected>40</option><option>50</option><option>60</option></select></div>
+<div class="field"><label for="hexMiles">Miles per hex</label><input id="hexMiles" type="number" min=".1" step=".5" value="6"></div>
+<div class="field"><label for="travelHours">Travel hours/day</label><input id="travelHours" type="number" min="1" max="16" step=".5" value="8"></div></div><div class="route-msg" id="routeMsg"></div><div id="routeOut"></div></div></details>
+      <details class="panel side-section"><summary>PF2e encounter builder</summary><div class="side-content">
+        <div class="route-config"><div class="field"><label for="encPartySize">Party size</label><input id="encPartySize" type="number" min="1" max="12" value="4"></div><div class="field"><label for="encPartyLevel">Party level</label><input id="encPartyLevel" type="number" min="1" max="20" value="1"></div></div>
+        <h4>Encounter XP budget</h4><div id="threatBudgetTable"></div><h4>Creature XP &amp; role</h4><div id="creatureRoleTable"></div>
+        <div class="enc-builder-actions"><button id="randomGroupBtn">Random quick adventure group</button><button id="rollEncounterBtn" class="primary">Roll encounter on selected hex</button><button id="flatcheckBtn">Roll random encounter flat check</button><button id="hexDungeonBtn" class="hex-only" style="display:none"><i class="fa-solid fa-dungeon"></i> Create dungeon for this hex</button></div><div id="encounterBuilderOut" class="rollbox" aria-live="polite">Select a hex, then roll an encounter or generate a quick group.</div>
+      </div></details>
+      <details class="panel side-section dun-only" open><summary>Dungeon details</summary><div class="side-content"><div id="dunInfo"></div></div></details>
+      <details class="panel side-section dun-only" open><summary>Shape library</summary><div class="side-content">
+        <p class="shape-hint">Right-click a shape to rotate it. Drag a shape onto a dungeon section to place it.</p>
+        <div class="shape-lib-grid" id="shapeLib"></div>
+      </div></details>
+      <details class="panel side-section dun-only"><summary>Dungeon legend</summary><div class="side-content"><div class="legend-grid" id="dunLegend"></div><p class="hint" style="margin:12px 0 0">Each section is a 6×6 block of 5-ft squares. Trap and puzzle DCs follow the level-based DC table; brown ticks on walls are doors.</p></div></details>
+      <details class="panel side-section dun-only"><summary>Dungeon types &amp; creatures</summary><div class="side-content"><div id="dunTypeLegend"></div></div></details>
+      <details class="panel side-section hex-only"><summary>Terrain legend</summary><div class="side-content"><div class="legend-grid" id="terrainLegend"></div></div></details>
+      <details class="panel side-section legend-panel hex-only"><summary>Feature legend</summary><div class="side-content"><div class="legend-grid" id="featureLegend"></div><p class="hint" style="margin:12px 0 0">A hex with no feature is filled with its terrain color. A hex with a feature blends from its terrain color into the feature color.</p></div></details>
+      <details class="panel side-section hex-only"><summary>Common creature types by terrain</summary><div class="side-content"><div id="creatureTerrainLegend"></div></div></details>
+      <details class="panel side-section hex-only"><summary>Map legend</summary><div class="side-content"><div class="legend-sub">Settlements</div><div class="legend-grid" id="settlementLegend"></div><div class="legend-sub">Random encounters</div><div class="legend-grid" id="encounterLegend"></div><div class="legend-sub">Roads &amp; rivers</div><div class="legend-grid" id="lineLegend"></div><p class="hint" style="margin:12px 0 0">Roads and rivers can lead up to water but are never drawn across it. Hover any explored hex for travel time, settlement stats and encounter details.</p></div></details>
+      <details class="panel side-section hex-only"><summary>How exploration works</summary><div class="side-content"><p class="hint">The whole map is generated when you create it (terrain and feature rolls on 1d20, with 14–20 matching the previous hex, plus rivers, settlements, roads and random encounters) and hidden until explored. Left-click a hex next to an explored one to reveal it. Roads lower travel difficulty by one step; encounter chances use the GM Core flat-check DCs.</p></div></details>
+    </aside>
+  </div>
+</main>
+<footer>Hexbound · Maps are stored locally in your browser session until exported. Export JSON to keep or share your world.</footer>
+
+<div class="modal-backdrop" id="setupModal">
+ <div class="modal"><h2>Create your map</h2><p>Choose a map size and establish the party’s starting hex.</p>
+  <div class="setup-tabs"><button type="button" class="active" data-tab="basic">Map basics</button><button type="button" data-tab="config">Configuration</button></div>
+  <div class="setup-pane active" id="pane-basic"><div class="form-grid">
+   <div class="field full"><label for="mapName">Map name</label><input id="mapName" value="The Uncharted Marches" maxlength="60"></div>
+   <div class="field"><label for="mapCols">Columns (4–20)</label><input id="mapCols" type="number" min="4" max="20" value="9"></div>
+   <div class="field"><label for="mapRows">Rows (4–20)</label><input id="mapRows" type="number" min="4" max="20" value="7"></div>
+   <div class="field full"><label for="startTerrain">Starting terrain</label><select id="startTerrain"><option value="roll">Roll 1d20</option><option value="Plains">Plains</option><option value="Desert">Desert</option><option value="Aquatic">Aquatic</option><option value="Mountain">Mountain</option><option value="Forest">Forest</option><option value="Swamp">Swamp</option><option value="Arctic">Arctic</option></select></div>
+   <div class="field full"><label for="startFeature">Starting feature</label><select id="startFeature"><option value="Standard">Standard</option><option value="roll">Roll 1d20</option><option value="Landmark">Landmark</option><option value="Secret">Secret</option><option value="Resource">Resource</option></select></div>
+   <div class="field full"><label style="display:flex;gap:9px;align-items:center;color:var(--ink)"><input id="autoRollOnCreate" type="checkbox" style="width:auto"> Explore (reveal) every hex after creating the map</label></div>
+  </div>
+  </div>
+  <div class="setup-pane" id="pane-config"><div class="config-grid">
+   <div class="config-card"><h3>Terrain weights</h3><p class="config-note">Relative weights; zero disables a terrain.</p><textarea id="terrainWeights"></textarea></div>
+   <div class="config-card"><h3>Feature weights</h3><p class="config-note">Relative weights; zero disables a feature.</p><textarea id="featureWeights"></textarea></div>
+   <div class="config-card"><h3>Roads &amp; settlements</h3>
+    <label>Road network strength (0–2)<input id="roadStrength" type="number" min="0" max="2" step=".1" value="1"></label>
+    <label>Allow additional random settlements <input id="allowRandomSettlements" type="checkbox" checked></label>
+    <label>Random settlement density (one per N land hexes)<input id="settlementDensity" type="number" min="1" max="200" value="22"></label>
+    <label>Settlement size weights JSON<textarea id="settlementSizeWeights"></textarea></label>
+    <label>Preset settlements JSON<textarea id="presetSettlements" placeholder='[{"name":"Dawnwatch","size":"Town","level":3}]'></textarea></label>
+    <p class="config-note">Presets accept name, size, optional level and optional hexId. Blank levels are randomized. Example preset (copy this format into the list):</p><pre class="json-example">[
+  {"name": "Dawnwatch", "size": "Town", "level": 3},
+  {"name": "Old Hollow", "size": "Village"}
+]</pre>
+   </div>
+   <div class="config-card"><h3>Travel defaults</h3><label>Default miles per hex<input id="defaultHexMiles" type="number" min=".1" step=".5" value="6"></label>
+    <label>Terrain difficulty JSON<textarea id="difficultyConfig"></textarea></label>
+    <label>Encounter chance multiplier<input id="encounterScale" type="number" min="0" max="2" step=".1" value=".5"></label><label>Random encounter type weights JSON<textarea id="encounterWeights"></textarea></label>
+   </div>
+   <div class="config-card"><h3>Encounter builder weights</h3><p class="config-note">Set relative weights for quick adventure group selection. Zero disables a group.</p><textarea id="quickGroupWeights"></textarea></div>
+   <div class="config-card"><h3>Creature types by terrain</h3><p class="config-note">Per terrain: a list of {"type":"Animal","weight":4}. Higher weight = more common; 0 disables.</p><textarea id="creatureConfig"></textarea></div>
+   <div class="config-card"><h3>Hex dungeon chance (%)</h3><p class="config-note">Percent chance per hex to hold a dungeon, by terrain.</p><textarea id="dunChanceCfg"></textarea></div>
+   <div class="config-card"><h3>Dungeon types by terrain</h3><p class="config-note">Relative weights of dungeon types per terrain (names must match dungeon types).</p><textarea id="dunTerrainCfg"></textarea></div>
+   <div class="config-card"><h3>Hex dungeon difficulty weights</h3><textarea id="dunDiffWtCfg"></textarea></div>
+   <div class="config-card"><h3>Configuration JSON</h3><button type="button" id="exportConfigBtn">Export configuration</button> <button type="button" id="importConfigBtn">Import configuration</button><input id="configFileInput" type="file" accept=".json,application/json" hidden></div>
+  </div></div>
+  <div class="modal-actions"><button id="cancelSetup">Cancel</button><button class="primary" id="createMapBtn">Create map</button></div>
+ </div>
+</div>
+
+<div class="modal-backdrop" id="extendModal">
+ <div class="modal extend-modal"><h2>Extend the current map</h2><p>Create a connected map section that shares the selected edge row or column with the current map. The new section keeps its own generation configuration.</p>
+  <div class="form-grid">
+   <div class="field full"><label for="extendDirection">Direction</label><select id="extendDirection"><option value="south">South — continue below the current map</option><option value="north">North — continue above the current map</option><option value="east">East — continue to the right</option><option value="west">West — continue to the left</option></select></div>
+   <div class="field"><label for="extendCols">Section columns (locked to map)</label><input id="extendCols" type="number" min="2" max="20" value="9" disabled title="Locked to original map width for grid topology"></div>
+   <div class="field"><label for="extendRows">Section rows (locked to map)</label><input id="extendRows" type="number" min="2" max="20" value="7" disabled title="Locked to original map height for grid topology"></div>
+   <div class="field full"><label for="extendName">Section name</label><input id="extendName" maxlength="60" placeholder="Southern Marches"></div>
+   <div class="field full"><label for="extendConfig">Section configuration JSON</label><textarea id="extendConfig" style="min-height:170px;width:100%;padding:9px;background:#101914;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:11px ui-monospace,monospace"></textarea><span class="config-note">Starts with your current configuration. Edit it here to give this section different terrain, feature, encounter, creature, and settlement generation weights.</span></div>
+  </div>
+  <div class="modal-actions"><button id="cancelExtend">Cancel</button><button class="primary" id="createExtensionBtn">Generate connected section</button></div>
+ </div>
+</div>
+<div class="modal-backdrop" id="dunModal">
+ <div class="modal"><h2>Create a dungeon</h2><p>Generated from connected 6×6 square blocks (square, angled and round rooms).</p>
+  <div class="dun-tabs"><button type="button" class="active" data-tab="basic">Dungeon basics</button><button type="button" data-tab="config">Configuration</button></div>
+  <div class="dpane active" id="dpane-basic"><div class="form-grid">
+   <div class="field full"><label for="dunName">Dungeon name</label><input id="dunName" maxlength="60"></div>
+   <div class="field"><label for="dunType">Dungeon type</label><select id="dunType"></select></div>
+   <div class="field"><label for="dunDiff">Difficulty</label><select id="dunDiff"></select></div>
+   <div class="field"><label for="dunCols">Blocks wide (2–6)</label><input id="dunCols" type="number" min="2" max="6" value="4"></div>
+   <div class="field"><label for="dunRows">Blocks tall (2–5)</label><input id="dunRows" type="number" min="2" max="5" value="3"></div>
+   <p class="config-note full" style="grid-column:1/-1">Trap and puzzle levels are based on the party level in the PF2e encounter builder.</p>
+  </div></div>
+  <div class="dpane" id="dpane-config"><div class="config-grid" style="grid-template-columns:1fr">
+   <div class="config-card"><h3>Dungeon types</h3><p class="config-note">Map color and weighted creature types per type: {"color","creatures":[{"type","weight"}]}.</p><textarea id="dunTypesCfg" style="min-height:200px"></textarea></div>
+   <div class="config-card"><h3>Difficulties</h3><p class="config-note">creature / trap / puzzle = share of sections (0–1), level = trap level offset, flat = wandering-monster flat check DC.</p><textarea id="dunDiffCfg"></textarea></div>
+  </div></div>
+  <div class="modal-actions"><button id="cancelDun">Cancel</button><button class="primary" id="createDunBtn">Generate dungeon</button></div>
+ </div>
+</div>
+<div class="modal-backdrop" id="delveModal">
+ <div class="modal extend-modal"><h2>Delve deeper</h2><p>Add a new floor below the current deepest floor.</p>
+  <div class="form-grid"><div class="field"><label for="delveCols">Blocks wide</label><input id="delveCols" type="number" min="2" max="6"></div><div class="field"><label for="delveRows">Blocks tall</label><input id="delveRows" type="number" min="2" max="5"></div>
+  <label class="chk" style="grid-column:1/-1"><input id="delveStep" type="checkbox" checked> <span id="delveHint">Increase difficulty one step</span></label></div>
+  <div class="modal-actions"><button id="cancelDelve">Cancel</button><button class="primary" id="createDelveBtn">Delve</button></div>
+ </div>
+</div>
+<div class="modal-backdrop" id="customShapeModal">
+  <div class="modal extend-modal">
+    <h2>Custom Shape Editor</h2>
+    <p>Design a custom 6×6 block. Left-click cells to toggle filled/empty. Right-click to clear. This pattern will be saved with the tile.</p>
+    <div id="customShapeGrid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin:12px 0;max-width:240px;"></div>
+    <div class="form-grid">
+      <div class="field full"><label for="customShapeName">Shape name</label><input id="customShapeName" maxlength="60" placeholder="My Custom Room"></div>
+    </div>
+    <div class="modal-actions"><button id="cancelCustomShape">Cancel</button><button class="primary" id="saveCustomShape">Save to tile</button></div>
+  </div>
+</div>
+<div class="context-menu" id="secMenu">
+ <h3 id="secHeading">Edit section</h3>
+ <div class="field"><label for="secName">Name</label><input id="secName" maxlength="60" placeholder="Guard room"></div>
+ <div class="field"><label for="secShape">Shape</label><select id="secShape"><option value="room">Square chamber</option><option value="angled">Angled chamber</option><option value="round">Round chamber</option><option value="cross">Cross-shaped chamber</option><option value="ring">Pillared court</option><option value="diamond">Diamond chamber</option><option value="oval">Oval chamber</option><option value="ell">L-shaped chamber</option><option value="tee">T-shaped chamber</option><option value="hall">Great hall</option><option value="pillars">Pillared hall</option><option value="cavern">Irregular cavern</option><option value="passage">Passage (follows doors)</option></select></div>
+ <div class="field"><label for="secCreature">Creatures</label><select id="secCreature"><option value="">None</option><option value="c">Creature encounter</option><option value="b">Climactic encounter</option></select></div>
+ <div class="field"><label for="secTrap">Trap</label><select id="secTrap"><option value="">None</option><option>Simple</option><option>Complex</option></select></div>
+ <div class="field"><label for="secPuzzle">Puzzle</label><select id="secPuzzle"><option value="">None</option><option value="1">Puzzle</option></select></div>
+ <div class="field"><label for="secTrapLvl">Trap / puzzle level (sets DC)</label><input id="secTrapLvl" type="number" min="0" max="20"></div>
+ <div class="field"><label for="secRot">Orientation</label><select id="secRot"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></div>
+ <div class="field"><label>Doors (to adjacent sections)</label><div style="display:flex;gap:12px;flex-wrap:wrap"><label class="chk" style="margin:0"><input type="checkbox" id="secD0"> N</label><label class="chk" style="margin:0"><input type="checkbox" id="secD1"> E</label><label class="chk" style="margin:0"><input type="checkbox" id="secD2"> S</label><label class="chk" style="margin:0"><input type="checkbox" id="secD3"> W</label></div></div>
+ <div class="field"><label>Secret connectors</label>
+  <div class="secret-door-row">
+   <label class="chk"><input type="checkbox" id="secSec0"> N secret</label>
+   <label class="chk"><input type="checkbox" id="secSec1"> E secret</label>
+   <label class="chk"><input type="checkbox" id="secSec2"> S secret</label>
+   <label class="chk"><input type="checkbox" id="secSec3"> W secret</label>
+  </div>
+  <div class="enc-builder-actions" style="margin-top:8px"><button type="button" id="secSecretRoll" style="font-size:12px;padding:7px 10px">Roll search to reveal a secret door</button></div>
+  <p class="config-note" style="margin:6px 0 0">Secret connectors draw in violet. Toggle off or succeed on a Perception search to reveal them as normal doors. New connections have a chance to start secret.</p>
+ </div>
+ <div class="field"><label class="chk" style="margin:0"><input type="checkbox" id="secStart"> Entrance</label><label class="chk" style="margin:0"><input type="checkbox" id="secStairs"> Stairs down</label></div>
+ <div class="actions"><button id="delSec" class="danger">Delete</button><button id="cancelSec">Cancel</button><button class="primary" id="saveSec">Save</button></div>
+</div>
+<div class="context-menu" id="editMenu">
+ <h3 id="editHeading">Edit hex</h3>
+ <div class="field"><label for="editTerrain">Terrain</label><select id="editTerrain"><option>Plains</option><option>Desert</option><option>Aquatic</option><option>Mountain</option><option>Forest</option><option>Swamp</option><option>Arctic</option><option>Unexplored</option></select></div>
+ <div class="field"><label for="editFeature">Feature</label><select id="editFeature"><option>Standard</option><option>Landmark</option><option>Secret</option><option>Resource</option></select></div>
+ <div class="field"><label for="editEncounter">Random encounter</label><select id="editEncounter"><option>None</option><option>Harmless</option><option>Hazard</option><option>Creature</option></select></div>
+ <div class="field"><label for="editSettlement">Settlement</label><select id="editSettlement"><option>None</option><option>Village</option><option>Town</option><option>City</option><option>Metropolis</option></select></div>
+<div class="field"><label for="editSettlementName">Settlement name</label><input id="editSettlementName" maxlength="60"></div>
+<div class="field"><label for="editDifficulty">Travel terrain</label><select id="editDifficulty"><option value="default">Terrain default</option><option value="open">Open terrain</option><option value="difficult">Difficult terrain</option><option value="greater">Greater difficult terrain</option></select></div>
+ <div class="field"><label for="editDungeon">Dungeon</label><select id="editDungeon"></select></div>
+ <div class="actions"><button id="cancelEdit">Cancel</button><button class="primary" id="saveEdit">Save changes</button></div>
+</div>
+<div class="hex-tip" id="hexTip" role="tooltip"></div>
+<script>
+(function() {
+'use strict';
+
+/* ------------------------------------------------------------------
+   Tunable defaults (a configuration UI can hook into these later)
+------------------------------------------------------------------ */
+const mkDT=(c,str)=>({color:c,creatures:str.split(',').map(x=>{const[t,w]=x.split(':');return{type:t,weight:+w};})});
+const DUNGEON_TYPES={
+ 'Crypt':mkDT('#7d7a86','Undead:5,Spirit:3,Shadow:3,Humanoid:2,Vitality:1,Void:1,Animal:1'),
+ 'Cavern':mkDT('#8a6a4a','Animal:4,Beast:4,Ooze:3,Fungus:3,Aberration:2,Plant:1'),
+ 'Fortress':mkDT('#8c7f6c','Humanoid:5,Construct:2,Giant:2,Beast:1,Monitor:1,Animal:1'),
+ 'Arcane Vault':mkDT('#5f6f98','Construct:4,Elemental:3,Aberration:2,Astral:2,Time:1,Void:1,Dream:1'),
+ 'Temple':mkDT('#a38a52','Humanoid:3,Fiend:3,Petitioner:3,Celestial:2,Monitor:2,Spirit:2,Vitality:1'),
+ 'Fey Grotto':mkDT('#5f8a5a','Fey:4,Plant:4,Fungus:2,Animal:2,Dream:2,Beast:1'),
+ "Dragon's Lair":mkDT('#9a5a46','Dragon:5,Giant:2,Beast:2,Elemental:2,Humanoid:2,Fiend:1'),
+ 'Sunken Ruin':mkDT('#4f8493','Animal:3,Beast:2,Aberration:2,Ooze:2,Ethereal:2,Elemental:2,Undead:2,Spirit:1,Monitor:1')
+};
+Object.entries({Crypt:{room:3,pillars:3,colonnade:3,cross:2,cruciform:3,cells:3,rubble:2},Cavern:{cavern:6,grotto:6,oval:2,round:2,crescent:3,room:.2,rubble:2},Fortress:{room:2,hall:3,ell:2,tee:2,cells:3,horseshoe:2,colonnade:1},'Arcane Vault':{diamond:3,star:4,quatrefoil:4,octCourt:3,ring:3,hexagon:3,round:2,room:.5},Temple:{cruciform:4,semicircle:3,cross:2,hall:2,colonnade:3,octCourt:2,ring:2},'Fey Grotto':{grotto:5,oval:3,crescent:3,round:2,quatrefoil:3,dumbbell:3,room:.2,cavern:2},"Dragon's Lair":{cavern:5,dumbbell:3,grotto:4,wedge:2,horseshoe:2,hall:2,rubble:3,room:.3},'Sunken Ruin':{rubble:4,ell:2,tee:2,hexagon:2,horseshoe:2,colonnade:2,cavern:2}}).forEach(([k,v])=>DUNGEON_TYPES[k].shapes=v);
+const DK=[['dungeonChance','dunChanceCfg'],['dungeonTerrainTypes','dunTerrainCfg'],['dungeonDifficultyWeights','dunDiffWtCfg'],['dungeonTypes','dunTypesCfg'],['dungeonDifficulties','dunDiffCfg']];
+const DEFW={Animal:4,Beast:3,Time:1,Dream:1,Void:1,Astral:1,Ethereal:1,Monitor:1,Petitioner:1,Vitality:1};
+// Creature lists are [{type,weight}]; legacy plain-string lists are upgraded with default weights.
+const normC=l=>(Array.isArray(l)?l:[]).map(x=>typeof x==='string'?{type:x,weight:DEFW[x]??2}:{type:String(x?.type??'').trim(),weight:x?.weight===undefined?1:Math.max(0,Number(x.weight)||0)}).filter(x=>x.type);
+const CONFIG = {
+ dungeonChance:{Plains:4,Desert:6,Aquatic:1,Mountain:10,Forest:6,Swamp:8,Arctic:5},
+ dungeonTerrainTypes:{Plains:{Fortress:3,Crypt:2,Temple:2,'Fey Grotto':1,'Arcane Vault':1},Desert:{Crypt:3,Temple:3,'Arcane Vault':2,"Dragon's Lair":1,Fortress:1},Aquatic:{'Sunken Ruin':5,Cavern:1},Mountain:{Cavern:3,"Dragon's Lair":3,Fortress:2,Crypt:1},Forest:{'Fey Grotto':4,Cavern:2,Crypt:1,Temple:1,Fortress:1},Swamp:{Crypt:3,'Sunken Ruin':3,Cavern:2,'Fey Grotto':1},Arctic:{Cavern:3,Crypt:2,"Dragon's Lair":2,Fortress:1,'Arcane Vault':1}},
+ dungeonDifficultyWeights:{Easy:3,Standard:4,Hard:2,Deadly:1},
+ dungeonTypes:DUNGEON_TYPES,
+ dungeonDifficulties:{Easy:{creature:.25,trap:.1,puzzle:.1,level:-1,flat:18},Standard:{creature:.4,trap:.2,puzzle:.15,level:0,flat:16},Hard:{creature:.55,trap:.3,puzzle:.2,level:1,flat:14},Deadly:{creature:.7,trap:.4,puzzle:.25,level:2,flat:12}},
+ ENCOUNTER_SCALE:.5,RIVER_DENSITY:45,SETTLEMENT_DENSITY:22,DEFAULT_SPEED:25,
+ terrainWeights:{Plains:3,Desert:2,Aquatic:2,Mountain:2,Forest:2,Swamp:1,Arctic:1,'Previous terrain':7},
+ featureWeights:{Landmark:3,Secret:3,Resource:3,Standard:11},roadStrength:1,
+ allowRandomSettlements:true,presetSettlements:[],settlementSizeWeights:{Village:60,Town:28,City:10,Metropolis:2},encounterWeights:{Harmless:5,Hazard:2,Creature:3},quickGroupWeights:{'Boss and Lackeys':1,'Boss and Lieutenant':1,'Elite Enemies':1,'Lieutenant and Lackeys':1,'Mated Pair':1,'Troop':1,'Mook Squad':1},defaultHexMiles:6,
+ difficulty:{Plains:'open',Desert:'difficult',Aquatic:'open',Mountain:'greater',Forest:'difficult',Swamp:'greater',Arctic:'difficult'},
+ creatures:{
+  Plains:['Animal','Beast','Humanoid','Fey','Plant','Celestial','Construct','Petitioner','Vitality','Time'],
+  Desert:['Animal','Beast','Elemental','Dragon','Fiend','Astral','Dream','Void','Shadow'],
+  Aquatic:['Animal','Beast','Elemental','Dragon','Ethereal','Spirit','Monitor','Aberration'],
+  Mountain:['Giant','Dragon','Animal','Beast','Elemental','Celestial','Fiend','Time'],
+  Forest:['Animal','Beast','Fey','Plant','Fungus','Dream','Spirit','Shadow','Humanoid'],
+  Swamp:['Animal','Beast','Ooze','Fungus','Undead','Aberration','Void','Shadow'],
+  Arctic:['Animal','Beast','Elemental','Giant','Dragon','Astral','Ethereal','Undead']
+ }
+};
+
+/* ------------------------------------------------------------------
+   PF2e data
+   travel: Travel activities to cross the hex (1 open, 2 difficult, 3 greater difficult)
+   dc: Random Encounter Chance flat-check DC (GM Core Table 3-7)
+------------------------------------------------------------------ */
+const TERRAIN = {
+ Plains:{icon:'fa-wheat-awn',color:'#829b5d',travel:1,dc:12}, Desert:{icon:'fa-sun',color:'#c99b59',travel:2,dc:17}, Aquatic:{icon:'fa-water',color:'#4e8da3',travel:1,dc:17},
+ Mountain:{icon:'fa-mountain',color:'#858b91',travel:3,dc:16}, Forest:{icon:'fa-tree',color:'#477653',travel:2,dc:14}, Swamp:{icon:'fa-frog',color:'#647b54',travel:3,dc:14}, Arctic:{icon:'fa-snowflake',color:'#a5c8d2',travel:2,dc:17}
+};
+const TRAVEL_LABEL = {1:'Open terrain',2:'Difficult terrain',3:'Greater difficult terrain'};
+const FEATURES = {Landmark:{icon:'fa-landmark',label:'Landmark',color:'#d9506f'},Secret:{icon:'fa-eye',label:'Secret',color:'#8a5cd6'},Resource:{icon:'fa-gem',label:'Resource',color:'#f0b429'},Standard:{icon:'',label:'Standard',color:null}};
+const ENCOUNTERS = {
+ Harmless:{icon:'fa-dove',color:'#5b8fd6',desc:'Set-dressing, travelers, noteworthy moments'},
+ Hazard:{icon:'fa-triangle-exclamation',color:'#e8782e',desc:'Environmental hazards and haunts'},
+ Creature:{icon:'fa-paw',color:'#c62f2f',desc:'Creatures native to the terrain'}
+};
+// GM Core settlement types: village L0-1, town L2-4, city L5-7, metropolis L8+. Population ranges follow the Kingmaker settlement table.
+const SETTLEMENTS = {
+ Village:{icon:'fa-house',lvl:[0,1],pop:[50,400],r:10,weight:60},
+ Town:{icon:'fa-building',lvl:[2,4],pop:[401,2000],r:11,weight:28},
+ City:{icon:'fa-city',lvl:[5,7],pop:[2001,25000],r:12,weight:10},
+ Metropolis:{icon:'fa-landmark-dome',lvl:[8,12],pop:[25001,60000],r:13,weight:2}
+};
+const SIZE_ORDER = ['Village','Town','City','Metropolis'];
+const TERRAIN_TABLE = [{min:1,max:3,name:'Plains'},{min:4,max:5,name:'Desert'},{min:6,max:7,name:'Aquatic'},{min:8,max:9,name:'Mountain'},{min:10,max:11,name:'Forest'},{min:12,max:12,name:'Swamp'},{min:13,max:13,name:'Arctic'},{min:14,max:20,name:'Previous terrain'}];
+const FEATURE_TABLE = [{min:1,max:3,name:'Landmark'},{min:4,max:6,name:'Secret'},{min:7,max:9,name:'Resource'},{min:10,max:20,name:'Standard'}];
+const ENCOUNTER_TABLE = [{min:1,max:5,name:'Harmless'},{min:6,max:7,name:'Hazard'},{min:8,max:10,name:'Creature'}];
+const ROAD_STYLE = {casing:'#3b2a18',line:'#ecd9a6'}, RIVER_STYLE = {casing:'#1d4f7c',line:'#6cb6ee'};
+
+/* ------------------------------------------------------------------
+   Geometry
+------------------------------------------------------------------ */
+const R = 43, DX = Math.sqrt(3)*R, DY = 1.5*R;
+// Neighbor directions, clockwise from east. Direction d points at screen angle d*60 degrees.
+const DIRS = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+const opp = d => (d+3)%6;
+
+let mapData=null, hexMap=new Map(), selectedId=null, editingId=null, lastRoll=null, route=[], routeMode=false, currentRegionIdx=0, drawMode=null, drawSourceHex=null, shapeLibRots={};
+const $=id=>document.getElementById(id);
+const escHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand20=()=>Math.floor(Math.random()*20)+1;
+const rand10=()=>Math.floor(Math.random()*10)+1;
+const randInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function pickWeighted(items,wf){const ws=items.map(wf),tot=ws.reduce((a,b)=>a+b,0);if(!items.length||tot<=0)return null;let r=Math.random()*tot;for(let i=0;i<items.length;i++){r-=ws[i];if(r<=0)return items[i];}return items[items.length-1];}
+function tableResult(n,table){return table.find(x=>n>=x.min&&n<=x.max).name;}
+function weightedTerrain(previous){const options=[...Object.keys(TERRAIN),'Previous terrain'];const chosen=pickWeighted(options,k=>Number(CONFIG.terrainWeights[k])||0);return chosen==='Previous terrain'?(previous||'Plains'):(chosen||previous||'Plains');}
+function weightedFeature(){return pickWeighted(Object.keys(FEATURES),k=>Number(CONFIG.featureWeights[k])||0)||'Standard';}
+function coordId(q,r){return `${q},${r}`;}
+function hexDist(a,b){return Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs((a.q+a.r)-(b.q+b.r)));}
+function getHex(id){return hexMap.get(id);}
+function nb(h,d){if(!h)return null;return hexMap.get(coordId(h.q+DIRS[d][0],h.r+DIRS[d][1]));}
+function dirTo(a,b){for(let d=0;d<6;d++)if(a.q+DIRS[d][0]===b.q&&a.r+DIRS[d][1]===b.r)return d;return -1;}
+function neighbors(h){const out=[];for(let d=0;d<6;d++){const n=nb(h,d);if(n)out.push(n);}return out;}
+function setMap(m){mapData=m;hexMap=new Map(m.hexes.map(h=>[h.id,h]));route=[];}
+function ensureRegions(){
+ if(!mapData)return;
+ if(!Array.isArray(mapData.regions)||!mapData.regions.length){
+  mapData.regions=[{id:0,name:mapData.name||'Main',cols:mapData.cols,rows:mapData.rows,hexIds:mapData.hexes.map(h=>h.id),links:{n:null,s:null,e:null,w:null},config:mapData.config||cfgObject()}];
+ }
+ currentRegionIdx=Math.max(0,Math.min(currentRegionIdx,mapData.regions.length-1));
+}
+function currentRegion(){ensureRegions();return mapData.regions[currentRegionIdx];}
+function regionHexes(reg){return (reg?.hexIds||[]).map(id=>getHex(id)).filter(Boolean);}
+function oppositeDir(d){return {n:'s',s:'n',e:'w',w:'e'}[d];}
+function goToRegion(idx){
+ if(!mapData||!mapData.regions||idx==null||idx<0||idx>=mapData.regions.length)return;
+ currentRegionIdx=idx;
+ const hexes=regionHexes(mapData.regions[idx]);
+ selectedId=hexes.find(h=>h.id===selectedId)?.id||hexes[0]?.id||null;
+ route=[];
+ render();
+}
+function updateSectionNav(){
+ const bar=$('sectionNav'),sl=$('sectionLabel');
+ if(!bar)return;
+ if(!mapData||mode==='dungeon'){
+  bar.classList.remove('show');
+  ['navN','navS','navE','navW'].forEach(id=>{const b=$(id);if(b){b.disabled=true;b.onclick=null;}});
+  if(sl)sl.textContent='';
+  return;
+ }
+ ensureRegions();
+ const reg=currentRegion();
+ reg.links=reg.links||{n:null,s:null,e:null,w:null};
+ const multi=mapData.regions.length>1;
+ bar.classList.toggle('show',multi);
+ [['navN','n'],['navS','s'],['navE','e'],['navW','w']].forEach(([id,d])=>{
+  const btn=$(id);if(!btn)return;
+  const target=reg.links[d];
+  const has=target!=null&&!!mapData.regions[target];
+  btn.disabled=!has;
+  if(has){
+   const dest=mapData.regions[target];
+   btn.title=`Go to ${dest.name||('section '+(target+1))} (${d})`;
+   btn.onclick=e=>{e.preventDefault();e.stopPropagation();goToRegion(target);};
+  }else{
+   btn.title=`No map to the ${d}`;
+   btn.onclick=null;
+  }
+ });
+ if(sl)sl.textContent=multi?`${reg.name||('Section '+(currentRegionIdx+1))} · ${currentRegionIdx+1}/${mapData.regions.length}`:'';
+}
+/* Roads only among settlements in a given hex list (no cross-section links). */
+function genRoadsIn(hexes){
+ const S=hexes.filter(h=>h.settlement),rank=h=>SIZE_ORDER.indexOf(h.settlement.size);
+ if(S.length<2){
+  for(const s of S){
+   const chance=[0.1,0.4,0.85,1][rank(s)]*CONFIG.roadStrength;
+   if(Math.random()>=chance)continue;
+   const allowed=new Set(hexes.map(h=>h.id));
+   const {dist,prev}=dijkstra(s,h=>{if(!allowed.has(h.id)||h.terrain==='Aquatic')return Infinity;let c=[0,1,1.8,2.6][TERRAIN[h.terrain]?.travel||1];if(h.roads.length)c*=0.35;else if(h.rivers.length)c+=1.2;return c;});
+   let best=null;
+   for(const [id,dv] of dist){const t=getHex(id);if(!t)continue;for(let d=0;d<6;d++){const n=nb(t,d);if(!n||!allowed.has(n.id)){const sc=dv+Math.random()*0.8;if(!best||sc<best.sc)best={t,d,sc};}}}
+   if(!best)continue;
+   const path=pathTo(prev,best.t);
+   for(let i=0;i<path.length-1;i++)link('roads',path[i],dirTo(path[i],path[i+1]));
+   link('roads',best.t,best.d);
+  }
+  return;
+ }
+ const connected=[S[0]],rest=S.slice(1),edges=[];
+ while(rest.length){
+  let best=null;
+  for(const c of connected)for(const r of rest){const d=hexDist(c,r)+Math.random()*0.5;if(!best||d<best.d)best={c,r,d};}
+  edges.push([best.c,best.r]);connected.push(best.r);rest.splice(rest.indexOf(best.r),1);
+ }
+ for(const s of S){
+  if(rank(s)<2)continue;
+  const o=S.filter(x=>x!==s).sort((a,b)=>hexDist(s,a)-hexDist(s,b)).find(x=>!edges.some(e=>(e[0]===s&&e[1]===x)||(e[0]===x&&e[1]===s)));
+  if(o&&Math.random()<0.7*CONFIG.roadStrength)edges.push([s,o]);
+ }
+ const allowed=new Set(hexes.map(h=>h.id));
+ edges.sort((a,b)=>Math.max(rank(b[0]),rank(b[1]))-Math.max(rank(a[0]),rank(a[1])));
+ edges.forEach(([a,b])=>{
+  if(Math.random()>=Math.min(1,CONFIG.roadStrength))return;
+  const jit=new Map(hexes.map(h=>[h.id,Math.random()*0.3]));
+  const {prev}=dijkstra(a,h=>{
+   if(!allowed.has(h.id)||h.terrain==='Aquatic')return Infinity;
+   let c=[0,1,1.8,2.6][TERRAIN[h.terrain]?.travel||1]+(jit.get(h.id)||0);
+   if(h.roads.length)c*=0.35;else if(h.rivers.length)c+=1.2;
+   return c;
+  });
+  if(!prev.has(b.id))return;
+  const path=pathTo(prev,b);
+  for(let i=0;i<path.length-1;i++)link('roads',path[i],dirTo(path[i],path[i+1]));
+ });
+ for(const s of S){
+  const water=[];for(let d=0;d<6;d++){const n=nb(s,d);if(n&&allowed.has(n.id)&&n.terrain==='Aquatic')water.push(d);}
+  if(water.length&&Math.random()<Math.min(1,[0.35,0.8,1,1][rank(s)]*CONFIG.roadStrength))link('roads',s,water[randInt(0,water.length-1)]);
+ }
+}
+const visRoads=h=>h.terrain==='Aquatic'?[]:h.roads;     // roads lead to water but are never drawn on it
+const visRivers=h=>h.terrain==='Aquatic'?[]:h.rivers;
+const isCoastal=h=>neighbors(h).some(n=>n.terrain==='Aquatic');
+
+function showSetup(){ $('setupModal').classList.add('show'); }
+function hideSetup(){ $('setupModal').classList.remove('show'); }
+
+/* ------------------------------------------------------------------
+   LocalStorage persistence
+------------------------------------------------------------------ */
+const STORAGE_KEY = 'hexbound_state_v1';
+
+function saveToLocalStorage() {
+  if (!mapData && !dun) return;
+  const state = {
+    mapData,
+    CONFIG,
+    mode,
+    currentRegionIdx,
+    selectedId,
+    route,
+    routeMode,
+    drawMode,
+    drawSourceHex: drawSourceHex?.id || null,
+    dun,
+    dunFloor,
+    dunSel,
+    customShapePattern,
+    customShapeName,
+    shapeLibRots,
+    savedAt: new Date().toISOString()
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    console.log('State saved to localStorage');
+  } catch (e) {
+    console.warn('Failed to save to localStorage:', e);
+  }
+}
+
+function loadFromLocalStorage() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    if (!data) return false;
+    const state = JSON.parse(data);
+    
+    if (state.mapData) {
+      mapData = state.mapData;
+      hexMap = new Map(mapData.hexes.map(h => [h.id, h]));
+      ensureRegions();
+    }
+    if (state.CONFIG) {
+      Object.assign(CONFIG, state.CONFIG);
+      cfgSync();
+      normAll();
+    }
+    if (state.mode) {
+      mode = state.mode;
+      document.body.classList.toggle('dungeon', mode === 'dungeon');
+    }
+    if (state.currentRegionIdx != null) currentRegionIdx = state.currentRegionIdx;
+    if (state.selectedId) selectedId = state.selectedId;
+    if (state.route) route = state.route;
+    if (state.routeMode) routeMode = state.routeMode;
+    if (state.drawMode) drawMode = state.drawMode;
+    if (state.drawSourceHex) drawSourceHex = getHex(state.drawSourceHex);
+    if (state.dun) {
+      dun = state.dun;
+      // Restore dungeon blocks with proper references
+      if (dun.floors) {
+        for (const floor of dun.floors) {
+          if (floor.blocks) {
+            for (const block of floor.blocks) {
+              if (block.doorInfo) {
+                for (const d of block.doors) {
+                  const info = block.doorInfo[d];
+                  if (info && info.slots) {
+                    info.slots = info.slots.map(s => getHex(coordId(s.q, s.r))).filter(Boolean);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    if (state.dunFloor != null) dunFloor = state.dunFloor;
+    if (state.dunSel) dunSel = state.dunSel;
+    if (state.customShapePattern) customShapePattern = state.customShapePattern;
+    if (state.customShapeName) customShapeName = state.customShapeName;
+    if (state.shapeLibRots) shapeLibRots = state.shapeLibRots;
+    
+    cfgSync();
+    drawCreatureLegend();
+    console.log('State loaded from localStorage (saved:', state.savedAt + ')');
+    return true;
+  } catch (e) {
+    console.warn('Failed to load from localStorage:', e);
+    localStorage.removeItem(STORAGE_KEY);
+    return false;
+  }
+}
+
+// Auto-save on map/config changes
+function triggerSave() {
+  if (mapData || dun) {
+    saveToLocalStorage();
+  }
+}
+
+// Simple global auto-save: debounced save on any user interaction
+let saveDebounceTimer = null;
+function requestSave() {
+  if (!mapData && !dun) return;
+  if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+  saveDebounceTimer = setTimeout(triggerSave, 500);
+}
+
+// Save on any click in the app
+document.addEventListener('click', requestSave, true);
+
+// Save on any input/change (checkboxes, selects, text inputs)
+document.addEventListener('change', requestSave, true);
+
+// Save on map drag (for road/river drawing)
+document.addEventListener('dragend', requestSave, true);
+
+// Also keep the function wrappers for major operations
+const originalSetMap = setMap;
+setMap = function(m) { originalSetMap(m); triggerSave(); };
+const originalCfgRead = cfgRead;
+cfgRead = function() { originalCfgRead(); triggerSave(); };
+const originalCreateDungeon = createDungeon;
+createDungeon = function() { originalCreateDungeon(); triggerSave(); };
+const originalDelve = delve;
+delve = function() { originalDelve(); triggerSave(); };
+const originalExtendCurrentMap = extendCurrentMap;
+extendCurrentMap = function() { originalExtendCurrentMap(); triggerSave(); };
+const originalExplore = explore;
+explore = function(h) { originalExplore(h); triggerSave(); };
+const originalRerollHex = rerollHex;
+rerollHex = function(h) { originalRerollHex(h); triggerSave(); };
+const originalSetDrawMode = setDrawMode;
+setDrawMode = function(m) { originalSetDrawMode(m); if (m) triggerSave(); };
+const originalOpenCustomShapeEditor = openCustomShapeEditor;
+openCustomShapeEditor = function() { originalOpenCustomShapeEditor(); requestSave(); };
+const originalCloseCustomShapeEditor = closeCustomShapeEditor;
+closeCustomShapeEditor = function() { originalCloseCustomShapeEditor(); requestSave(); };
+const originalFileInputChange = $('fileInput').onchange;
+$('fileInput').onchange = async e => { await originalFileInputChange(e); triggerSave(); };
+
+/* ------------------------------------------------------------------
+   Settlements & encounters
+------------------------------------------------------------------ */
+function makeSettlement(size){
+ const s=SETTLEMENTS[size],u=Math.random();
+ const level=Math.round(s.lvl[0]+u*(s.lvl[1]-s.lvl[0]));
+ let pop=s.pop[0]+Math.round((u*0.7+Math.random()*0.3)*(s.pop[1]-s.pop[0]));
+ const step=pop<1000?10:pop<10000?50:100;
+ return {size,level,population:Math.round(pop/step)*step};
+}
+// Level-based modifiers (GM Core "Settlements"): items up to settlement level, Earn Income task level, hired spellcasting rank.
+function settlementMods(s){return {itemLevel:s.level,incomeLevel:s.level,spellRank:s.level<1?0:Math.ceil(s.level/2)};}
+function encounterDC(h){let dc=TERRAIN[h.terrain]?.dc??14;if(visRoads(h).length||visRivers(h).length)dc-=2;return dc;}
+function pickCreature(l){const c=pickWeighted(normC(l),x=>x.weight);return c?c.type:null;}
+function randomCreatureType(h){
+ const c=pickCreature(CONFIG.creatures?.[h?.terrain]);if(c)return c;
+ const all=[...new Set(Object.values(CONFIG.creatures||{}).flatMap(normC).map(x=>x.type))];
+ return all.length?all[randInt(0,all.length-1)]:'Unknown creature family';
+}
+function normAll(){for(const t in CONFIG.creatures)CONFIG.creatures[t]=normC(CONFIG.creatures[t]);for(const t in CONFIG.dungeonTypes)CONFIG.dungeonTypes[t].creatures=normC(CONFIG.dungeonTypes[t].creatures);}
+function rollHexDungeon(h){
+ if(!h||!h.terrain||Math.random()*100>=(Number(CONFIG.dungeonChance?.[h.terrain])||0))return null;
+ const type=pickWeighted(Object.keys(CONFIG.dungeonTerrainTypes?.[h.terrain]||{}),k=>Number(CONFIG.dungeonTerrainTypes[h.terrain][k])||0);if(!type)return null;
+ return {type,difficulty:pickWeighted(Object.keys(CONFIG.dungeonDifficulties),k=>Number(CONFIG.dungeonDifficultyWeights[k])||0)||'Standard',name:''};
+}
+function ensureCreatureEncounterDetail(h){
+ if(!h||h.encounter!=='Creature')return null;
+ if(!h.encounterDetail||typeof h.encounterDetail!=='object')h.encounterDetail={};
+ if(!h.encounterDetail.creatureType||!String(h.encounterDetail.creatureType).trim())h.encounterDetail.creatureType=randomCreatureType(h);
+ return h.encounterDetail;
+}
+function rollEncounter(h){
+ h.encounterDetail=null;if(h.settlement)return null;
+ const chance=Math.min(1,Math.max(0,(21-encounterDC(h))/20*CONFIG.ENCOUNTER_SCALE)); // flat check: d20 >= DC
+ if(Math.random()>=chance)return null;
+ const type=pickWeighted(Object.keys(ENCOUNTERS),k=>Number(CONFIG.encounterWeights[k])||0)||null;
+ h.encounter=type;
+ if(type==='Creature')ensureCreatureEncounterDetail(h);
+ return type;
+}
+
+/* ------------------------------------------------------------------
+   Pathfinding helper (small grids, so a simple Dijkstra is plenty)
+------------------------------------------------------------------ */
+function dijkstra(src,enter){
+ const dist=new Map([[src.id,0]]),prev=new Map(),done=new Set(),open=[src];
+ while(open.length){
+  let bi=0;for(let i=1;i<open.length;i++)if(dist.get(open[i].id)<dist.get(open[bi].id))bi=i;
+  const cur=open.splice(bi,1)[0];if(done.has(cur.id))continue;done.add(cur.id);
+  for(let d=0;d<6;d++){
+   const n=nb(cur,d);if(!n||done.has(n.id))continue;
+   const c=enter(n,cur);if(!isFinite(c))continue;
+   const nd=dist.get(cur.id)+c;
+   if(nd<(dist.has(n.id)?dist.get(n.id):Infinity)){dist.set(n.id,nd);prev.set(n.id,cur);if(!open.includes(n))open.push(n);}
+  }
+ }
+ return {dist,prev};
+}
+function pathTo(prev,t){const p=[t];while(prev.has(p[0].id))p.unshift(prev.get(p[0].id));return p;}
+function link(kind,a,d){ // add a symmetric edge on both hexes (the far side may be off the map)
+ if(!a[kind].includes(d))a[kind].push(d);
+ const b=nb(a,d);if(b&&!b[kind].includes(opp(d)))b[kind].push(opp(d));
+}
+
+/* ------------------------------------------------------------------
+   World generation: rivers -> settlements -> roads -> encounters
+------------------------------------------------------------------ */
+function genRivers(){
+ const hexes=mapData.hexes;
+ let count=Math.max(1,Math.round(hexes.length/CONFIG.RIVER_DENSITY));if(Math.random()<0.3)count++;count=Math.min(count,5);
+ const srcW=h=>({Mountain:6,Arctic:2.5,Forest:1.5,Swamp:1.2,Plains:1,Desert:0.2}[h.terrain]??1);
+ const sources=[];
+ for(let k=0;k<count;k++){
+  const cands=hexes.filter(h=>h.terrain!=='Aquatic'&&!h.rivers.length&&!sources.some(s=>hexDist(s,h)<3));
+  const src=pickWeighted(cands,srcW);if(!src)break;
+  sources.push(src);
+  const jit=new Map(hexes.map(h=>[h.id,Math.random()*1.4]));
+  const {dist,prev}=dijkstra(src,h=>{
+   if(h.terrain==='Aquatic'||h.rivers.length)return Infinity;   // never run through water or another river
+   let c=1+jit.get(h.id);
+   if(h.terrain==='Desert')c+=1.5;if(h.terrain==='Arctic')c+=1;
+   if(h.terrain==='Mountain')c+=src.terrain==='Mountain'?0.5:3;
+   return c;
+  });
+  let best=null,bestScore=Infinity;
+  for(const [id,dv] of dist){
+   const t=getHex(id);if(t===src)continue;
+   for(let d=0;d<6;d++){
+    const m=nb(t,d);let sc;
+    if(!m)sc=dv+2.5;                       // flows off the map edge
+    else if(m.terrain==='Aquatic')sc=dv;   // reaches a lake / sea
+    else if(m.rivers.length)sc=dv+0.6;     // joins another river
+    else continue;
+    sc+=Math.random()*0.4;
+    if(sc<bestScore){bestScore=sc;best={t,d};}
+   }
+  }
+  if(!best)continue;
+  const path=pathTo(prev,best.t);
+  for(let i=0;i<path.length;i++){
+   const d=i<path.length-1?dirTo(path[i],path[i+1]):best.d;
+   link('rivers',path[i],d);path[i].riverOut=d;
+  }
+ }
+}
+function genSettlements(){
+ const hexes=mapData.hexes,land=hexes.filter(h=>h.terrain!=='Aquatic');
+ const count=CONFIG.allowRandomSettlements?Math.min(14,land.length,Math.max(2,Math.round(land.length/CONFIG.SETTLEMENT_DENSITY))):0;
+ const tw={Plains:3,Forest:1.5,Desert:0.6,Mountain:0.6,Swamp:0.5,Arctic:0.25};
+ const weight=h=>(tw[h.terrain]??1)*(h.rivers.length?1.8:1)*(isCoastal(h)?1.5:1);
+ const placed=[];
+ for(let k=0;k<count;k++){
+  const cands=land.filter(h=>!h.settlement&&!placed.some(s=>hexDist(s,h)<2));
+  const h=pickWeighted(cands,weight);if(!h)break;
+  const size=pickWeighted(SIZE_ORDER.filter(s=>s!=='Metropolis'||land.length>=40),s=>Number(CONFIG.settlementSizeWeights[s])||0);
+  h.settlement=makeSettlement(size);placed.push(h);
+ }
+ if(placed.length>=4&&!placed.some(h=>SIZE_ORDER.indexOf(h.settlement.size)>=1))placed[0].settlement=makeSettlement('Town');
+ for(const p of CONFIG.presetSettlements||[]){
+  const target=p.hexId?getHex(p.hexId):null;
+  const h=target&&target.terrain!=='Aquatic'?target:pickWeighted(land.filter(x=>!x.settlement),x=>(x.rivers.length?1.8:1)*(isCoastal(x)?1.5:1));
+  if(!h)continue;const st=makeSettlement(SETTLEMENTS[p.size]?p.size:'Village');
+  if(p.level!==''&&p.level!==null&&Number.isFinite(Number(p.level)))st.level=Number(p.level);
+  st.name=String(p.name||'').slice(0,60);st.presetId=p.id;h.settlement=st;
+ }
+}
+function layRoad(a,b){
+ const jit=new Map(mapData.hexes.map(h=>[h.id,Math.random()*0.3]));
+ const {prev}=dijkstra(a,h=>{
+  if(h.terrain==='Aquatic')return Infinity;
+  let c=[0,1,1.8,2.6][TERRAIN[h.terrain]?.travel||1]+jit.get(h.id);
+  if(h.roads.length)c*=0.35;                    // reuse existing roads so networks merge
+  else if(h.rivers.length)c+=1.2;               // bridge or ford
+  return c;
+ });
+ if(!prev.has(b.id))return false;
+ const path=pathTo(prev,b);
+ for(let i=0;i<path.length-1;i++)link('roads',path[i],dirTo(path[i],path[i+1]));
+ return true;
+}
+function genRoads(){
+ const S=mapData.hexes.filter(h=>h.settlement),rank=h=>SIZE_ORDER.indexOf(h.settlement.size);
+ if(S.length>=2){
+  // minimum spanning tree over settlements, then extra links from bigger places
+  const connected=[S[0]],rest=S.slice(1),edges=[];
+  while(rest.length){
+   let best=null;
+   for(const c of connected)for(const r of rest){const d=hexDist(c,r)+Math.random()*0.5;if(!best||d<best.d)best={c,r,d};}
+   edges.push([best.c,best.r]);connected.push(best.r);rest.splice(rest.indexOf(best.r),1);
+  }
+  for(const s of S){
+   if(rank(s)<2)continue;
+   const o=S.filter(x=>x!==s).sort((a,b)=>hexDist(s,a)-hexDist(s,b)).find(x=>!edges.some(e=>(e[0]===s&&e[1]===x)||(e[0]===x&&e[1]===s)));
+   if(o&&Math.random()<0.7*CONFIG.roadStrength)edges.push([s,o]);
+  }
+  edges.sort((a,b)=>Math.max(rank(b[0]),rank(b[1]))-Math.max(rank(a[0]),rank(a[1])));
+  edges.forEach(([a,b])=>{if(Math.random()<Math.min(1,CONFIG.roadStrength))layRoad(a,b);});
+ }
+ // trade routes that leave the map from larger settlements
+ for(const s of S){
+  const chance=[0.1,0.4,0.85,1][rank(s)]*CONFIG.roadStrength;
+  if(Math.random()>=chance)continue;
+  const {dist,prev}=dijkstra(s,h=>{if(h.terrain==='Aquatic')return Infinity;let c=[0,1,1.8,2.6][TERRAIN[h.terrain]?.travel||1];if(h.roads.length)c*=0.35;else if(h.rivers.length)c+=1.2;return c;});
+  let best=null;
+  for(const [id,dv] of dist){const t=getHex(id);for(let d=0;d<6;d++)if(!nb(t,d)){const sc=dv+Math.random()*0.8;if(!best||sc<best.sc)best={t,d,sc};}}
+  if(!best)continue;
+  const path=pathTo(prev,best.t);
+  for(let i=0;i<path.length-1;i++)link('roads',path[i],dirTo(path[i],path[i+1]));
+  link('roads',best.t,best.d);
+ }
+ // docks: roads that lead to water (drawn up to the shore, never on it)
+ for(const s of S){
+  const water=[];for(let d=0;d<6;d++){const n=nb(s,d);if(n&&n.terrain==='Aquatic')water.push(d);}
+  if(water.length&&Math.random()<Math.min(1,[0.35,0.8,1,1][rank(s)]*CONFIG.roadStrength))link('roads',s,water[randInt(0,water.length-1)]);
+ }
+}
+function generateNetwork(){
+ mapData.hexes.forEach(h=>{h.roads=[];h.rivers=[];h.riverOut=null;h.settlement=null;h.encounter=null;h.encounterDetail=null;});
+ genRivers();genSettlements();genRoads();
+ mapData.hexes.forEach(h=>{h.encounter=h.id===mapData.startingHex?null:rollEncounter(h);h.dungeon=rollHexDungeon(h);});
+}
+function regenerateRoads(){mapData.hexes.forEach(h=>h.roads=[]);genRoads();}
+function pregenTerrain(start){
+ const seen=new Set([start.id]),queue=[start];
+ while(queue.length){
+  const cur=queue.shift();
+  for(let d=0;d<6;d++){
+   const n=nb(cur,d);if(!n||seen.has(n.id))continue;seen.add(n.id);
+   const tr=rand20(),fr=rand20();let terrain=weightedTerrain(cur.terrain);
+   n.terrain=terrain;n.feature=weightedFeature();n.roll={terrainRoll:tr,featureRoll:fr};queue.push(n);
+  }
+ }
+}
+
+/* ------------------------------------------------------------------
+   Map creation & exploration
+------------------------------------------------------------------ */
+function blankHex(q,r){return {id:coordId(q,r),q,r,terrain:null,feature:'Standard',explored:false,roads:[],rivers:[],riverOut:null,settlement:null,encounter:null};}
+function createMap(){
+ const cols=Math.max(4,Math.min(20,Number($('mapCols').value)||9)), rows=Math.max(4,Math.min(20,Number($('mapRows').value)||7));
+ const name=$('mapName').value.trim()||'Untitled Map';
+ const grid=[];
+ for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){grid.push(blankHex(c-Math.floor(r/2),r));}
+ const start=grid[Math.floor(rows/2)*cols+Math.floor(cols/2)];
+ let terrain=$('startTerrain').value, feature=$('startFeature').value, tr=null,fr=null;
+ if(terrain==='roll'){tr=rand20();terrain=weightedTerrain('Plains');}
+ if(feature==='roll'){fr=rand20();feature=weightedFeature();}
+ setMap({version:3,name,cols,rows,hexes:grid,startingHex:start.id,createdAt:new Date().toISOString(),config:cfgObject(),regions:[{id:0,name,cols,rows,hexIds:grid.map(h=>h.id),links:{n:null,s:null,e:null,w:null},config:cfgObject()}]});
+ currentRegionIdx=0;
+ start.terrain=terrain;start.feature=feature;start.explored=true;
+ pregenTerrain(start);generateNetwork();   // the whole map is generated up front and revealed as it is explored
+ lastRoll=tr||fr?{terrainRoll:tr,featureRoll:fr,terrain,feature}:null;
+ $('hexMiles').value=CONFIG.defaultHexMiles;hideSetup();selectedId=start.id;render();
+ if($('autoRollOnCreate').checked)autoRollAll();
+}
+function legacyRoll(h,prevTerrain){ // hexes without pre-generated terrain (older saved maps)
+ const tr=rand20(),fr=rand20();let terrain=weightedTerrain(prevTerrain||'Plains');
+ h.terrain=terrain;h.feature=weightedFeature();h.roll={terrainRoll:tr,featureRoll:fr};
+ h.encounter=rollEncounter(h);
+}
+function autoRollAll(){
+ if(!mapData)return;
+ const queue=[getHex(mapData.startingHex)],seen=new Set();let count=0;
+ while(queue.length){
+  const cur=queue.shift();if(!cur||seen.has(cur.id))continue;seen.add(cur.id);
+  for(const h of neighbors(cur)){
+   if(seen.has(h.id))continue;
+   if(!h.explored){if(!h.terrain)legacyRoll(h,cur.terrain);h.explored=true;count++;lastRoll={terrainRoll:h.roll?.terrainRoll,featureRoll:h.roll?.featureRoll,terrain:h.terrain,feature:h.feature,previous:cur.terrain};}
+   queue.push(h);
+  }
+ }
+ selectedId=mapData.startingHex;render();
+ alert(`Explore-all complete: ${count} hex${count===1?'':'es'} revealed.`);
+}
+function explore(hex){
+ if(!hex||hex.explored)return;
+ const previous=neighbors(hex).filter(h=>h.explored)[0];
+ if(!previous){alert('Explore from a hex adjacent to an explored hex.');return;}
+ if(!hex.terrain)legacyRoll(hex,previous.terrain);
+ hex.explored=true;
+ lastRoll={terrainRoll:hex.roll?.terrainRoll,featureRoll:hex.roll?.featureRoll,terrain:hex.terrain,feature:hex.feature,previous:previous.terrain};
+ selectedId=hex.id;render();
+}
+function rerollHex(h){
+ const tr=rand20(),fr=rand20();let terrain=weightedTerrain(neighbors(h).find(x=>x.explored)?.terrain||h.terrain||'Plains');
+ h.terrain=terrain;h.feature=weightedFeature();h.explored=true;h.roll={terrainRoll:tr,featureRoll:fr};
+ if(terrain==='Aquatic')h.settlement=null;
+ h.encounter=rollEncounter(h);if(h.encounter==='Creature')ensureCreatureEncounterDetail(h);h.dungeon=rollHexDungeon(h);
+ lastRoll={terrainRoll:tr,featureRoll:fr,terrain,feature:h.feature};
+}
+
+/* ------------------------------------------------------------------
+   Travel rules (GM Core hexploration)
+------------------------------------------------------------------ */
+const partySpeed=()=>Math.max(5,Number($('mountToggle')?.value==='mount'?$('mountSpeed').value:$('partySpeed').value)||CONFIG.DEFAULT_SPEED);
+const SPEED_MPH={10:1,15:1.5,20:2,25:2.5,30:3,35:3.5,40:4,50:5,60:6};
+const hexMiles=()=>Math.max(.1,Number($('hexMiles')?.value)||CONFIG.defaultHexMiles);
+const milesPerDay=()=>((SPEED_MPH[partySpeed()]||partySpeed()/10)*Math.max(1,Number($('travelHours')?.value)||8));
+const terrainDifficulty=h=>h.travelOverride||CONFIG.difficulty[h.terrain]||'open';
+// PF2e: difficult = half speed (2x time), greater = third speed (3x time)
+// Returns time multiplier for adjusted distance = physical miles * factor
+const terrainFactor=g=>g==='greater'?3:g==='difficult'?2:1;
+function activitiesPerDay(speed){return speed<=10?0.5:speed<=25?1:speed<=40?2:speed<=55?3:4;}
+const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+const plural=(n,w)=>`${fmt(n)} ${w}${n===1?'':'s'}`;
+// Cost of entering hex h from prev (heading on to next). Roads lower the terrain one step; boats use rivers.
+function stepInfo(prev,h,next,boat){
+ const roads=visRoads(h),base=TERRAIN[h.terrain]?.travel||1;
+ const dIn=dirTo(h,prev),road=roads.includes(dIn)&&(!next||roads.includes(dirTo(h,next)));
+ let grade=terrainDifficulty(h),cost=terrainFactor(grade),mode='terrain';
+ if(road&&grade!=='open'){grade=grade==='greater'?'difficult':'open';cost=terrainFactor(grade);mode='road';}
+ if(boat&&h.terrain!=='Aquatic'&&prev.terrain!=='Aquatic'){
+  const dPH=dirTo(prev,h);
+  if(prev.rivers.includes(dPH)&&h.rivers.includes(dIn)){
+   if(prev.riverOut===dPH){cost=1;grade='open';mode='downriver';}
+   else if(h.riverOut===dIn){cost=.5;grade='difficult';mode='upriver';}
+  }
+ }
+ return {h,base,cost,mode,grade};
+}
+function routeSteps(){
+ const out=[];
+ for(let i=1;i<route.length;i++)out.push(stepInfo(getHex(route[i-1]),getHex(route[i]),i+1<route.length?getHex(route[i+1]):null,false));
+ return out;
+}
+function routeClick(h){
+ const msg=$('routeMsg');msg.textContent='';
+ if(!h.explored){msg.textContent='Routes can only pass through explored hexes.';return;}
+ if(!route.length){route=[h.id];}
+ else{
+  const last=getHex(route[route.length-1]);
+  if(h.id===last.id)route.pop();
+  else if(hexDist(h,last)===1)route.push(h.id);
+  else{msg.textContent='Pick a hex adjacent to the end of the route.';return;}
+ }
+ render();
+}
+function routeHTML(){
+ const speed=partySpeed(),daily=milesPerDay(),steps=routeSteps();
+ if(!route.length)return '<span class="hint">'+(routeMode?'Click an explored hex to start the route, then click adjacent hexes to extend it. Click the last hex again to remove it.':'Turn on Plan route to measure travel across explored hexes.')+'</span>';
+ if(!steps.length)return '<span class="hint">Start: hex '+route[0]+'. Click an adjacent explored hex to continue.</span>';
+ const MODE={terrain:'',road:' · road',downriver:' · downriver by boat',upriver:' · upriver by boat'};
+ let total=0,enc={Harmless:0,Hazard:0,Creature:0},aq=false;
+ const rows=steps.map(st=>{const miles=hexMiles()*st.cost;total+=miles;if(st.h.encounter)enc[st.h.encounter]++;if(st.h.terrain==='Aquatic')aq=true;const ov=st.h.travelOverride?` (override:${st.h.travelOverride})`:``;return `<li><b>${st.h.id}</b> ${st.h.terrain||'?'}${MODE[st.mode]} · ${st.grade}${ov} <span class="r">${fmt(miles)} mi</span></li>`;}).join('');
+ const days=total/daily;
+ return `<ol class="route-list">${rows}</ol><div class="route-total"><div><span>Adjusted route distance</span><b>${fmt(total)} mi</b></div><div><span>Daily pace (${speed} ft, ${fmt(daily)} mi/day)</span><b>${plural(days,'day')}</b></div><div><span>Hex size</span><b>${fmt(hexMiles())} mi</b></div></div><p class="hint">Marked encounters: ${enc.Harmless+enc.Hazard+enc.Creature} (${enc.Harmless} harmless, ${enc.Hazard} hazard, ${enc.Creature} creature)${aq?'<br>Aquatic hexes assume travel by boat (open terrain).':''} Difficult terrain halves distance; greater difficult terrain reduces it to one-third.</p>`;
+}
+
+/* ------------------------------------------------------------------
+   Icons (Font Awesome Free 6.5.2, solid) - one renderer for hexes, legend and badges
+------------------------------------------------------------------ */
+const ICONS = {"fa-dungeon":{"w": 512, "h": 512, "d": "M336.6 156.5c1.3 1.1 2.7 2.2 3.9 3.3c9.3 8.2 23 10.5 33.4 3.6l67.6-45.1c11.4-7.6 14.2-23.2 5.1-33.4C430 66.6 410.9 50.6 389.7 37.6c-11.9-7.3-26.9-1.4-32.1 11.6l-30.5 76.2c-4.5 11.1 .2 23.6 9.5 31.2zM328 36.8c5.1-12.8-1.6-27.4-15-30.5C294.7 2.2 275.6 0 256 0s-38.7 2.2-57 6.4C185.5 9.4 178.8 24 184 36.8l30.3 75.8c4.5 11.3 16.8 17.2 29 16c4.2-.4 8.4-.6 12.7-.6s8.6 .2 12.7 .6c12.1 1.2 24.4-4.7 29-16L328 36.8zM65.5 85c-9.1 10.2-6.3 25.8 5.1 33.4l67.6 45.1c10.3 6.9 24.1 4.6 33.4-3.6c1.3-1.1 2.6-2.3 4-3.3c9.3-7.5 13.9-20.1 9.5-31.2L154.4 49.2c-5.2-12.9-20.3-18.8-32.1-11.6C101.1 50.6 82 66.6 65.5 85zm314 137.1c.9 3.3 1.7 6.6 2.3 10c2.5 13 13 23.9 26.2 23.9h80c13.3 0 24.1-10.8 22.9-24c-2.5-27.2-9.3-53.2-19.7-77.3c-5.5-12.9-21.4-16.6-33.1-8.9l-68.6 45.7c-9.8 6.5-13.2 19.2-10 30.5zM53.9 145.8c-11.6-7.8-27.6-4-33.1 8.9C10.4 178.8 3.6 204.8 1.1 232c-1.2 13.2 9.6 24 22.9 24h80c13.3 0 23.8-10.8 26.2-23.9c.6-3.4 1.4-6.7 2.3-10c3.1-11.4-.2-24-10-30.5L53.9 145.8zM104 288H24c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h80c13.3 0 24-10.7 24-24V312c0-13.3-10.7-24-24-24zm304 0c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h80c13.3 0 24-10.7 24-24V312c0-13.3-10.7-24-24-24H408zM24 416c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h80c13.3 0 24-10.7 24-24V440c0-13.3-10.7-24-24-24H24zm384 0c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24h80c13.3 0 24-10.7 24-24V440c0-13.3-10.7-24-24-24H408zM272 192c0-8.8-7.2-16-16-16s-16 7.2-16 16V464c0 8.8 7.2 16 16 16s16-7.2 16-16V192zm-64 32c0-8.8-7.2-16-16-16s-16 7.2-16 16V464c0 8.8 7.2 16 16 16s16-7.2 16-16V224zm128 0c0-8.8-7.2-16-16-16s-16 7.2-16 16V464c0 8.8 7.2 16 16 16s16-7.2 16-16V224z"},"fa-stairs":{"w": 576, "h": 512, "d": "M384 64c0-17.7 14.3-32 32-32H544c17.7 0 32 14.3 32 32s-14.3 32-32 32H448v96c0 17.7-14.3 32-32 32H320v96c0 17.7-14.3 32-32 32H192v96c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32h96V320c0-17.7 14.3-32 32-32h96V192c0-17.7 14.3-32 32-32h96V64z"},"fa-puzzle-piece":{"w": 512, "h": 512, "d": "M192 104.8c0-9.2-5.8-17.3-13.2-22.8C167.2 73.3 160 61.3 160 48c0-26.5 28.7-48 64-48s64 21.5 64 48c0 13.3-7.2 25.3-18.8 34c-7.4 5.5-13.2 13.6-13.2 22.8c0 12.8 10.4 23.2 23.2 23.2H336c26.5 0 48 21.5 48 48v56.8c0 12.8 10.4 23.2 23.2 23.2c9.2 0 17.3-5.8 22.8-13.2c8.7-11.6 20.7-18.8 34-18.8c26.5 0 48 28.7 48 64s-21.5 64-48 64c-13.3 0-25.3-7.2-34-18.8c-5.5-7.4-13.6-13.2-22.8-13.2c-12.8 0-23.2 10.4-23.2 23.2V464c0 26.5-21.5 48-48 48H279.2c-12.8 0-23.2-10.4-23.2-23.2c0-9.2 5.8-17.3 13.2-22.8c11.6-8.7 18.8-20.7 18.8-34c0-26.5-28.7-48-64-48s-64 21.5-64 48c0 13.3 7.2 25.3 18.8 34c7.4 5.5 13.2 13.6 13.2 22.8c0 12.8-10.4 23.2-23.2 23.2H48c-26.5 0-48-21.5-48-48V343.2C0 330.4 10.4 320 23.2 320c9.2 0 17.3 5.8 22.8 13.2C54.7 344.8 66.7 352 80 352c26.5 0 48-28.7 48-64s-21.5-64-48-64c-13.3 0-25.3 7.2-34 18.8C40.5 250.2 32.4 256 23.2 256C10.4 256 0 245.6 0 232.8V176c0-26.5 21.5-48 48-48H168.8c12.8 0 23.2-10.4 23.2-23.2z"},"fa-door-open":{"w": 576, "h": 512, "d": "M320 32c0-9.9-4.5-19.2-12.3-25.2S289.8-1.4 280.2 1l-179.9 45C79 51.3 64 70.5 64 92.5V448H32c-17.7 0-32 14.3-32 32s14.3 32 32 32H96 288h32V480 32zM256 256c0 17.7-10.7 32-24 32s-24-14.3-24-32s10.7-32 24-32s24 14.3 24 32zm96-128h96V480c0 17.7 14.3 32 32 32h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H512V128c0-35.3-28.7-64-64-64H352v64z"},"fa-skull":{"w": 512, "h": 512, "d": "M416 398.9c58.5-41.1 96-104.1 96-174.9C512 100.3 397.4 0 256 0S0 100.3 0 224c0 70.7 37.5 133.8 96 174.9c0 .4 0 .7 0 1.1v64c0 26.5 21.5 48 48 48h48V464c0-8.8 7.2-16 16-16s16 7.2 16 16v48h64V464c0-8.8 7.2-16 16-16s16 7.2 16 16v48h48c26.5 0 48-21.5 48-48V400c0-.4 0-.7 0-1.1zM96 256a64 64 0 1 1 128 0A64 64 0 1 1 96 256zm256-64a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"},"fa-wheat-awn":{"w":512,"h":512,"d":"M505 41c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0L383 95c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l88-88zM305.5 27.3c-6.2-6.2-16.4-6.2-22.6 0L271.5 38.6c-37.5 37.5-37.5 98.3 0 135.8l10.4 10.4-30.5 30.5c-3.4-27.3-15.5-53.8-36.5-74.8l-11.3-11.3c-6.2-6.2-16.4-6.2-22.6 0l-11.3 11.3c-37.5 37.5-37.5 98.3 0 135.8l10.4 10.4-30.5 30.5c-3.4-27.3-15.5-53.8-36.5-74.8L101.8 231c-6.2-6.2-16.4-6.2-22.6 0L67.9 242.3c-37.5 37.5-37.5 98.3 0 135.8l10.4 10.4L9.4 457.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l68.9-68.9 12.2 12.2c37.5 37.5 98.3 37.5 135.8 0l11.3-11.3c6.2-6.2 6.2-16.4 0-22.6l-11.3-11.3c-21.8-21.8-49.6-34.1-78.1-36.9l31.9-31.9 12.2 12.2c37.5 37.5 98.3 37.5 135.8 0l11.3-11.3c6.2-6.2 6.2-16.4 0-22.6l-11.3-11.3c-21.8-21.8-49.6-34.1-78.1-36.9l31.9-31.9 12.2 12.2c37.5 37.5 98.3 37.5 135.8 0L486.5 231c6.2-6.2 6.2-16.4 0-22.6L475.2 197c-5.2-5.2-10.6-9.8-16.4-13.9L505 137c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-59.4 59.4c-20.6-4.4-42-3.7-62.3 2.1c6.1-21.3 6.6-43.8 1.4-65.3L409 41c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0L329.1 52.9c-3.7-5-7.8-9.8-12.4-14.3L305.5 27.3z"},"fa-sun":{"w":512,"h":512,"d":"M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"},"fa-water":{"w":576,"h":512,"d":"M269.5 69.9c11.1-7.9 25.9-7.9 37 0C329 85.4 356.5 96 384 96c26.9 0 55.4-10.8 77.4-26.1l0 0c11.9-8.5 28.1-7.8 39.2 1.7c14.4 11.9 32.5 21 50.6 25.2c17.2 4 27.9 21.2 23.9 38.4s-21.2 27.9-38.4 23.9c-24.5-5.7-44.9-16.5-58.2-25C449.5 149.7 417 160 384 160c-31.9 0-60.6-9.9-80.4-18.9c-5.8-2.7-11.1-5.3-15.6-7.7c-4.5 2.4-9.7 5.1-15.6 7.7c-19.8 9-48.5 18.9-80.4 18.9c-33 0-65.5-10.3-94.5-25.8c-13.4 8.4-33.7 19.3-58.2 25c-17.2 4-34.4-6.7-38.4-23.9s6.7-34.4 23.9-38.4C42.8 92.6 61 83.5 75.3 71.6c11.1-9.5 27.3-10.1 39.2-1.7l0 0C136.7 85.2 165.1 96 192 96c27.5 0 55-10.6 77.5-26.1zm37 288C329 373.4 356.5 384 384 384c26.9 0 55.4-10.8 77.4-26.1l0 0c11.9-8.5 28.1-7.8 39.2 1.7c14.4 11.9 32.5 21 50.6 25.2c17.2 4 27.9 21.2 23.9 38.4s-21.2 27.9-38.4 23.9c-24.5-5.7-44.9-16.5-58.2-25C449.5 437.7 417 448 384 448c-31.9 0-60.6-9.9-80.4-18.9c-5.8-2.7-11.1-5.3-15.6-7.7c-4.5 2.4-9.7 5.1-15.6 7.7c-19.8 9-48.5 18.9-80.4 18.9c-33 0-65.5-10.3-94.5-25.8c-13.4 8.4-33.7 19.3-58.2 25c-17.2 4-34.4-6.7-38.4-23.9s6.7-34.4 23.9-38.4c18.1-4.2 36.2-13.3 50.6-25.2c11.1-9.4 27.3-10.1 39.2-1.7l0 0C136.7 373.2 165.1 384 192 384c27.5 0 55-10.6 77.5-26.1c11.1-7.9 25.9-7.9 37 0zm0-144C329 229.4 356.5 240 384 240c26.9 0 55.4-10.8 77.4-26.1l0 0c11.9-8.5 28.1-7.8 39.2 1.7c14.4 11.9 32.5 21 50.6 25.2c17.2 4 27.9 21.2 23.9 38.4s-21.2 27.9-38.4 23.9c-24.5-5.7-44.9-16.5-58.2-25C449.5 293.7 417 304 384 304c-31.9 0-60.6-9.9-80.4-18.9c-5.8-2.7-11.1-5.3-15.6-7.7c-4.5 2.4-9.7 5.1-15.6 7.7c-19.8 9-48.5 18.9-80.4 18.9c-33 0-65.5-10.3-94.5-25.8c-13.4 8.4-33.7 19.3-58.2 25c-17.2 4-34.4-6.7-38.4-23.9s6.7-34.4 23.9-38.4c18.1-4.2 36.2-13.3 50.6-25.2c11.1-9.5 27.3-10.1 39.2-1.7l0 0C136.7 229.2 165.1 240 192 240c27.5 0 55-10.6 77.5-26.1c11.1-7.9 25.9-7.9 37 0z"},"fa-mountain":{"w":512,"h":512,"d":"M256 32c12.5 0 24.1 6.4 30.8 17L503.4 394.4c5.6 8.9 8.6 19.2 8.6 29.7c0 30.9-25 55.9-55.9 55.9H55.9C25 480 0 455 0 424.1c0-10.5 3-20.8 8.6-29.7L225.2 49c6.6-10.6 18.3-17 30.8-17zm65 192L256 120.4 176.9 246.5l18.3 24.4c6.4 8.5 19.2 8.5 25.6 0l25.6-34.1c6-8.1 15.5-12.8 25.6-12.8h49z"},"fa-tree":{"w":448,"h":512,"d":"M210.6 5.9L62 169.4c-3.9 4.2-6 9.8-6 15.5C56 197.7 66.3 208 79.1 208H104L30.6 281.4c-4.2 4.2-6.6 10-6.6 16C24 309.9 34.1 320 46.6 320H80L5.4 409.5C1.9 413.7 0 419 0 424.5c0 13 10.5 23.5 23.5 23.5H192v32c0 17.7 14.3 32 32 32s32-14.3 32-32V448H424.5c13 0 23.5-10.5 23.5-23.5c0-5.5-1.9-10.8-5.4-15L368 320h33.4c12.5 0 22.6-10.1 22.6-22.6c0-6-2.4-11.8-6.6-16L344 208h24.9c12.7 0 23.1-10.3 23.1-23.1c0-5.7-2.1-11.3-6-15.5L237.4 5.9C234 2.1 229.1 0 224 0s-10 2.1-13.4 5.9z"},"fa-frog":{"w":576,"h":512,"d":"M368 32c41.7 0 75.9 31.8 79.7 72.5l85.6 26.3c25.4 7.8 42.8 31.3 42.8 57.9c0 21.8-11.7 41.9-30.7 52.7L400.8 323.5 493.3 416H544c17.7 0 32 14.3 32 32s-14.3 32-32 32H480c-8.5 0-16.6-3.4-22.6-9.4L346.9 360.2c11.7-36 3.2-77.1-25.4-105.7c-40.6-40.6-106.3-40.6-146.9-.1L101 324.4c-6.4 6.1-6.7 16.2-.6 22.6s16.2 6.6 22.6 .6l73.8-70.2 .1-.1 .1-.1c3.5-3.5 7.3-6.6 11.3-9.2c27.9-18.5 65.9-15.4 90.5 9.2c24.7 24.7 27.7 62.9 9 90.9c-2.6 3.8-5.6 7.5-9 10.9L261.8 416H352c17.7 0 32 14.3 32 32s-14.3 32-32 32H64c-35.3 0-64-28.7-64-64C0 249.6 127 112.9 289.3 97.5C296.2 60.2 328.8 32 368 32zm0 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"},"fa-snowflake":{"w":448,"h":512,"d":"M224 0c17.7 0 32 14.3 32 32V62.1l15-15c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-49 49v70.3l61.4-35.8 17.7-66.1c3.4-12.8 16.6-20.4 29.4-17s20.4 16.6 17 29.4l-5.2 19.3 23.6-13.8c15.3-8.9 34.9-3.7 43.8 11.5s3.8 34.9-11.5 43.8l-25.3 14.8 21.7 5.8c12.8 3.4 20.4 16.6 17 29.4s-16.6 20.4-29.4 17l-67.7-18.1L287.5 256l60.9 35.5 67.7-18.1c12.8-3.4 26 4.2 29.4 17s-4.2 26-17 29.4l-21.7 5.8 25.3 14.8c15.3 8.9 20.4 28.5 11.5 43.8s-28.5 20.4-43.8 11.5l-23.6-13.8 5.2 19.3c3.4 12.8-4.2 26-17 29.4s-26-4.2-29.4-17l-17.7-66.1L256 311.7v70.3l49 49c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-15-15V480c0 17.7-14.3 32-32 32s-32-14.3-32-32V449.9l-15 15c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l49-49V311.7l-61.4 35.8-17.7 66.1c-3.4 12.8-16.6 20.4-29.4 17s-20.4-16.6-17-29.4l5.2-19.3L48.1 395.6c-15.3 8.9-34.9 3.7-43.8-11.5s-3.7-34.9 11.5-43.8l25.3-14.8-21.7-5.8c-12.8-3.4-20.4-16.6-17-29.4s16.6-20.4 29.4-17l67.7 18.1L160.5 256 99.6 220.5 31.9 238.6c-12.8 3.4-26-4.2-29.4-17s4.2-26 17-29.4l21.7-5.8L15.9 171.6C.6 162.7-4.5 143.1 4.4 127.9s28.5-20.4 43.8-11.5l23.6 13.8-5.2-19.3c-3.4-12.8 4.2-26 17-29.4s26 4.2 29.4 17l17.7 66.1L192 200.3V129.9L143 81c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l15 15V32c0-17.7 14.3-32 32-32z"},"fa-landmark":{"w":512,"h":512,"d":"M240.1 4.2c9.8-5.6 21.9-5.6 31.8 0l171.8 98.1L448 104l0 .9 47.9 27.4c12.6 7.2 18.8 22 15.1 36s-16.4 23.8-30.9 23.8H32c-14.5 0-27.2-9.8-30.9-23.8s2.5-28.8 15.1-36L64 104.9V104l4.4-1.6L240.1 4.2zM64 224h64V416h40V224h64V416h48V224h64V416h40V224h64V420.3c.6 .3 1.2 .7 1.8 1.1l48 32c11.7 7.8 17 22.4 12.9 35.9S494.1 512 480 512H32c-14.1 0-26.5-9.2-30.6-22.7s1.1-28.1 12.9-35.9l48-32c.6-.4 1.2-.7 1.8-1.1V224z"},"fa-eye":{"w":576,"h":512,"d":"M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM144 256a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-64c0 35.3-28.7 64-64 64c-7.1 0-13.9-1.2-20.3-3.3c-5.5-1.8-11.9 1.6-11.7 7.4c.3 6.9 1.3 13.8 3.2 20.7c13.7 51.2 66.4 81.6 117.6 67.9s81.6-66.4 67.9-117.6c-11.1-41.5-47.8-69.4-88.6-71.1c-5.8-.2-9.2 6.1-7.4 11.7c2.1 6.4 3.3 13.2 3.3 20.3z"},"fa-gem":{"w":512,"h":512,"d":"M116.7 33.8c4.5-6.1 11.7-9.8 19.3-9.8H376c7.6 0 14.8 3.6 19.3 9.8l112 152c6.8 9.2 6.1 21.9-1.5 30.4l-232 256c-4.5 5-11 7.9-17.8 7.9s-13.2-2.9-17.8-7.9l-232-256c-7.7-8.5-8.3-21.2-1.5-30.4l112-152zm38.5 39.8c-3.3 2.5-4.2 7-2.1 10.5l57.4 95.6L63.3 192c-4.1 .3-7.3 3.8-7.3 8s3.2 7.6 7.3 8l192 16c.4 0 .9 0 1.3 0l192-16c4.1-.3 7.3-3.8 7.3-8s-3.2-7.6-7.3-8L301.5 179.8l57.4-95.6c2.1-3.5 1.2-8.1-2.1-10.5s-7.9-2-10.7 1L256 172.2 165.9 74.6c-2.8-3-7.4-3.4-10.7-1z"},"fa-house":{"w":576,"h":512,"d":"M575.8 255.5c0 18-15 32.1-32 32.1h-32l.7 160.2c0 2.7-.2 5.4-.5 8.1V472c0 22.1-17.9 40-40 40H456c-1.1 0-2.2 0-3.3-.1c-1.4 .1-2.8 .1-4.2 .1H416 392c-22.1 0-40-17.9-40-40V448 384c0-17.7-14.3-32-32-32H256c-17.7 0-32 14.3-32 32v64 24c0 22.1-17.9 40-40 40H160 128.1c-1.5 0-3-.1-4.5-.2c-1.2 .1-2.4 .2-3.6 .2H104c-22.1 0-40-17.9-40-40V360c0-.9 0-1.9 .1-2.8V287.6H32c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"},"fa-building":{"w":384,"h":512,"d":"M48 0C21.5 0 0 21.5 0 48V464c0 26.5 21.5 48 48 48h96V432c0-26.5 21.5-48 48-48s48 21.5 48 48v80h96c26.5 0 48-21.5 48-48V48c0-26.5-21.5-48-48-48H48zM64 240c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V240zm112-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H176c-8.8 0-16-7.2-16-16V240c0-8.8 7.2-16 16-16zm80 16c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H272c-8.8 0-16-7.2-16-16V240zM80 96h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V112c0-8.8 7.2-16 16-16zm80 16c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H176c-8.8 0-16-7.2-16-16V112zM272 96h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H272c-8.8 0-16-7.2-16-16V112c0-8.8 7.2-16 16-16z"},"fa-city":{"w":640,"h":512,"d":"M480 48c0-26.5-21.5-48-48-48H336c-26.5 0-48 21.5-48 48V96H224V24c0-13.3-10.7-24-24-24s-24 10.7-24 24V96H112V24c0-13.3-10.7-24-24-24S64 10.7 64 24V96H48C21.5 96 0 117.5 0 144v96V464c0 26.5 21.5 48 48 48H304h32 96H592c26.5 0 48-21.5 48-48V240c0-26.5-21.5-48-48-48H480V48zm96 320v32c0 8.8-7.2 16-16 16H528c-8.8 0-16-7.2-16-16V368c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16zM240 416H208c-8.8 0-16-7.2-16-16V368c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16zM128 400c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V368c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32zM560 256c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H528c-8.8 0-16-7.2-16-16V272c0-8.8 7.2-16 16-16h32zM256 176v32c0 8.8-7.2 16-16 16H208c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16zM112 160c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h32zM256 304c0 8.8-7.2 16-16 16H208c-8.8 0-16-7.2-16-16V272c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32zM112 320H80c-8.8 0-16-7.2-16-16V272c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16zm304-48v32c0 8.8-7.2 16-16 16H368c-8.8 0-16-7.2-16-16V272c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16zM400 64c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H368c-8.8 0-16-7.2-16-16V80c0-8.8 7.2-16 16-16h32zm16 112v32c0 8.8-7.2 16-16 16H368c-8.8 0-16-7.2-16-16V176c0-8.8 7.2-16 16-16h32c8.8 0 16 7.2 16 16z"},"fa-landmark-dome":{"w":512,"h":512,"d":"M248 0h16c13.3 0 24 10.7 24 24V34.7C368.4 48.1 431.9 111.6 445.3 192H448c17.7 0 32 14.3 32 32s-14.3 32-32 32H64c-17.7 0-32-14.3-32-32s14.3-32 32-32h2.7C80.1 111.6 143.6 48.1 224 34.7V24c0-13.3 10.7-24 24-24zM64 288h64V416h40V288h64V416h48V288h64V416h40V288h64V420.3c.6 .3 1.2 .7 1.7 1.1l48 32c11.7 7.8 17 22.4 12.9 35.9S494.1 512 480 512H32c-14.1 0-26.5-9.2-30.6-22.7s1.1-28.1 12.9-35.9l48-32c.6-.4 1.2-.7 1.8-1.1V288z"},"fa-paw":{"w":512,"h":512,"d":"M226.5 92.9c14.3 42.9-.3 86.2-32.6 96.8s-70.1-15.6-84.4-58.5s.3-86.2 32.6-96.8s70.1 15.6 84.4 58.5zM100.4 198.6c18.9 32.4 14.3 70.1-10.2 84.1s-59.7-.9-78.5-33.3S-2.7 179.3 21.8 165.3s59.7 .9 78.5 33.3zM69.2 401.2C121.6 259.9 214.7 224 256 224s134.4 35.9 186.8 177.2c3.6 9.7 5.2 20.1 5.2 30.5v1.6c0 25.8-20.9 46.7-46.7 46.7c-11.5 0-22.9-1.4-34-4.2l-88-22c-15.3-3.8-31.3-3.8-46.6 0l-88 22c-11.1 2.8-22.5 4.2-34 4.2C84.9 480 64 459.1 64 433.3v-1.6c0-10.4 1.6-20.8 5.2-30.5zM421.8 282.7c-24.5-14-29.1-51.7-10.2-84.1s54-47.3 78.5-33.3s29.1 51.7 10.2 84.1s-54 47.3-78.5 33.3zM310.1 189.7c-32.3-10.6-46.9-53.9-32.6-96.8s52.1-69.1 84.4-58.5s46.9 53.9 32.6 96.8s-52.1 69.1-84.4 58.5z"},"fa-triangle-exclamation":{"w":512,"h":512,"d":"M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"},"fa-dove":{"w":512,"h":512,"d":"M160.8 96.5c14 17 31 30.9 49.5 42.2c25.9 15.8 53.7 25.9 77.7 31.6V138.8C265.8 108.5 250 71.5 248.6 28c-.4-11.3-7.5-21.5-18.4-24.4c-7.6-2-15.8-.2-21 5.8c-13.3 15.4-32.7 44.6-48.4 87.2zM320 144v30.6l0 0v1.3l0 0 0 32.1c-60.8-5.1-185-43.8-219.3-157.2C97.4 40 87.9 32 76.6 32c-7.9 0-15.3 3.9-18.8 11C46.8 65.9 32 112.1 32 176c0 116.9 80.1 180.5 118.4 202.8L11.8 416.6C6.7 418 2.6 421.8 .9 426.8s-.8 10.6 2.3 14.8C21.7 466.2 77.3 512 160 512c3.6 0 7.2-1.2 10-3.5L245.6 448H320c88.4 0 160-71.6 160-160V128l29.9-44.9c1.3-2 2.1-4.4 2.1-6.8c0-6.8-5.5-12.3-12.3-12.3H400c-44.2 0-80 35.8-80 80zm80-16a16 16 0 1 1 0 32 16 16 0 1 1 0-32z"}};
+function iconSVG(name,size,attrs=''){
+ const ic=ICONS[name];if(!ic)return '';
+ return `<svg ${attrs} width="${size}" height="${size}" viewBox="0 0 ${ic.w} ${ic.h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${ic.d}" fill="#fff" stroke="#0d1510" stroke-opacity=".75" stroke-width="34" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+}
+function badgeSVG(cx,cy,r,fill,ring,icon,isz){
+ return `<g class="hex-ico"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${ring}" stroke-width="1.8"/>${iconSVG(icon,isz,`x="${cx-isz/2}" y="${cy-isz/2}"`)}</g>`;
+}
+const SET_BADGE={fill:'#2b1d12',ring:'#f4dc8f'};
+function legendHTML(){
+ const item=(sw,label)=>`<div class="legend-item">${sw}${label}</div>`;
+ const t=Object.entries(TERRAIN).map(([n,v])=>item(`<span class="sw" style="background:${v.color}">${iconSVG(v.icon,18)}</span>`,n)).join('');
+ const f=Object.entries(FEATURES).map(([n,v])=>v.icon?item(`<span class="sw" style="background:${v.color}">${iconSVG(v.icon,18)}</span>`,n):item('<span class="sw plain">—</span>',n)).join('');
+ const s=Object.entries(SETTLEMENTS).map(([n,v])=>item(`<span class="sw round" style="background:${SET_BADGE.fill};border-color:${SET_BADGE.ring}">${iconSVG(v.icon,15)}</span>`,n)).join('');
+ const e=Object.entries(ENCOUNTERS).map(([n,v])=>item(`<span class="sw round" style="background:${v.color};border-color:#fff">${iconSVG(v.icon,15)}</span>`,n)).join('');
+ const line=st=>`<span class="sw line"><svg width="26" height="16" viewBox="0 0 26 16"><path d="M1 12Q13 -2 25 4" fill="none" stroke="${st.casing}" stroke-width="6" stroke-linecap="round"/><path d="M1 12Q13 -2 25 4" fill="none" stroke="${st.line}" stroke-width="3.6" stroke-linecap="round"/></svg></span>`;
+ const m=item(line(ROAD_STYLE),'Road')+item(line(RIVER_STYLE),'River');
+ return {t,f,s,e:e+item(`<span class="sw round" style="background:#8a6a4a;border-color:#fff">${iconSVG('fa-dungeon',15)}</span>`,'Dungeon'),m};
+}
+function swatchStyle(terrain,feature){const t=TERRAIN[terrain]?.color,f=FEATURES[feature]?.color;return t&&f?`linear-gradient(90deg,${t} 25%,${f} 75%)`:(t||f||'transparent');}
+function polygon(cx,cy,r){let pts=[];for(let i=0;i<6;i++){const a=(Math.PI/180)*(60*i-30);pts.push(`${(cx+r*Math.cos(a)).toFixed(1)},${(cy+r*Math.sin(a)).toFixed(1)}`);}return pts.join(' ');}
+// Road/river path inside a hex: edge midpoints joined through the center (a curve when two edges meet).
+function linePathD(x,y,dirs){
+ const pts=dirs.map(d=>{const a=d*Math.PI/3;return [x+DX/2*Math.cos(a),y+DX/2*Math.sin(a)];});
+ const f=p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+ if(pts.length===1)return `M${f(pts[0])}L${x},${y}`;
+ if(pts.length===2)return `M${f(pts[0])}Q${x},${y} ${f(pts[1])}`;
+ return pts.map(p=>`M${f(p)}L${x},${y}`).join('');
+}
+
+/* ------------------------------------------------------------------
+   Tooltip
+------------------------------------------------------------------ */
+function tipHTML(h){
+ if(!h.explored)return `<h4>Unexplored hex</h4><div class="tip-sub">${h.id}</div><p>${routeMode?'Routes can only pass through explored hexes.':'Left-click to explore.'}</p>`;
+ const speed=partySpeed(),daily=milesPerDay(),roads=visRoads(h),rivers=visRivers(h);
+ let html=`<h4>${h.terrain}${h.feature!=='Standard'?` · ${h.feature}`:''}</h4><div class="tip-sub">Hex ${h.id}</div>`;
+ const grade=terrainDifficulty(h),factor=terrainFactor(grade),dist=hexMiles()*factor;
+ if(h.terrain==='Aquatic')html+=`<div class="tip-row"><b>Travel</b> Open water: ${fmt(hexMiles())} mi per hex (${plural(hexMiles()/daily,'day')} at ${speed} ft).</div>`;
+ else{
+  html+=`<div class="tip-row"><b>Travel</b> ${grade==='greater'?'Greater difficult':grade==='difficult'?'Difficult':'Open'} terrain: ${fmt(dist)} mi per hex (${plural(dist/daily,'day')} at ${speed} ft).</div>`;
+  if(roads.length){const roadFactor=grade==='greater'?.5:1;html+=`<div class="tip-row"><b>Road</b> Following it: ${fmt(hexMiles()*roadFactor)} mi per hex.</div>`;}
+  if(rivers.length)html+=`<div class="tip-row"><b>River</b> By boat: downstream open terrain; upstream difficult terrain.</div>`;
+ }
+ if(h.settlement){const st=h.settlement,m=settlementMods(st);html+=`<div class="tip-row tip-set"><b>${st.name?`${escHTML(st.name)} · `:''}${st.size}</b> (Level ${st.level}) · Population ${st.population.toLocaleString()}<br><span>Modifiers: items up to level ${m.itemLevel} · Earn Income tasks up to level ${m.incomeLevel} · spellcasting ${m.spellRank?`up to rank ${m.spellRank}`:'cantrips at most'}</span></div>`;}
+ if(h.encounter){const detail=h.encounter==='Creature'?ensureCreatureEncounterDetail(h):h.encounterDetail;const creature=h.encounter==='Creature'?` Common creature type: ${escHTML(detail.creatureType)}.`:'';html+=`<div class="tip-row"><b>${h.encounter} encounter</b> ${h.encounter==='Creature'?'Terrain-appropriate creature family.':ENCOUNTERS[h.encounter].desc}${creature}${detail?.group?` Quick group: ${escHTML(h.encounterDetail.group)} (${escHTML((h.encounterDetail.lines||[]).join('; '))}).`:''}</div>`;}
+ else html+=`<div class="tip-row tip-dim">Random encounter flat check DC ${encounterDC(h)}${roads.length||rivers.length?' (road/river −2 applied)':''}</div>`;
+ if(h.dungeon)html+=`<div class="tip-row"><b>Dungeon</b> ${h.dungeon.name?escHTML(h.dungeon.name)+' · ':''}${escHTML(h.dungeon.type)} · ${escHTML(h.dungeon.difficulty)} difficulty</div>`;
+ html+=`<div class="tip-row"><b>Travel terrain</b> ${grade}${h.travelOverride?' (customized)':''}</div>`;
+ return html;
+}
+function showTip(e,h){const tip=$('hexTip');tip.innerHTML=tipHTML(h);tip.classList.add('show');moveTip(e);}
+function moveTip(e){const tip=$('hexTip');const w=tip.offsetWidth,hh=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(e.clientX+16,innerWidth-w-8))+'px';tip.style.top=Math.max(8,Math.min(e.clientY+16,innerHeight-hh-8))+'px';}
+function hideTip(){$('hexTip').classList.remove('show');}
+
+/* ------------------------------------------------------------------
+   Rendering
+------------------------------------------------------------------ */
+function render(){
+ if(mode==='dungeon'){renderDungeon();updateSectionNav();return;}
+ if(!mapData)return;
+ ensureRegions();
+ hideTip();
+ $('emptyState').style.display='none';$('mapSvg').style.display='block';
+ const reg=currentRegion();
+ const viewHexes=regionHexes(reg);
+ const viewRows=reg.rows||mapData.rows,viewCols=reg.cols||mapData.cols;
+ $('mapTitle').textContent=mapData.regions.length>1?`${mapData.name} — ${reg.name||('Section '+(currentRegionIdx+1))}`:mapData.name;
+ $('mapSubtitle').textContent=`${viewCols} × ${viewRows} section · Left-click to explore · Right-click to edit · Hover for details${mapData.regions.length>1?' · Use edge arrows to change section':''}`;
+ const pad=55;
+ // Layout relative to the region's own min q/r so each section fits the view
+ const minQ=viewHexes.length?Math.min(...viewHexes.map(h=>h.q)):0;
+ const minR=viewHexes.length?Math.min(...viewHexes.map(h=>h.r)):0;
+ const coords=viewHexes.map(h=>{
+  const lq=h.q-minQ,lr=h.r-minR;
+  return {h,x:pad+DX*(lq+lr/2),y:pad+DY*lr};
+ });
+ const pos=new Map(coords.map(p=>[p.h.id,p]));
+ const maxX=(coords.length?Math.max(...coords.map(p=>p.x)):pad)+R+pad;
+ const maxY=(coords.length?Math.max(...coords.map(p=>p.y)):pad)+R+pad;
+ const svg=$('mapSvg');svg.setAttribute('width',maxX);svg.setAttribute('height',maxY);svg.setAttribute('viewBox',`0 0 ${maxX} ${maxY}`);svg.innerHTML='';
+ svg.classList.toggle('route-mode',routeMode);
+ const ns='http://www.w3.org/2000/svg';
+ const defs=document.createElementNS(ns,'defs');svg.appendChild(defs);
+ const addPath=(g,d,stroke,w)=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',stroke);p.setAttribute('stroke-width',w);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');p.setAttribute('pointer-events','none');g.appendChild(p);};
+ coords.forEach(({h,x,y})=>{
+  const g=document.createElementNS(ns,'g');g.dataset.id=h.id;
+  const isSource=drawMode&&drawSourceHex&&drawSourceHex.id===h.id;
+  const isNeighbor=drawMode&&drawSourceHex&&!isSource&&neighbors(drawSourceHex).some(n=>n.id===h.id);
+  const poly=document.createElementNS(ns,'polygon');poly.setAttribute('points',polygon(x,y,R));poly.setAttribute('class','hex'+(!h.explored?' unexplored':'')+(selectedId===h.id?' selected':'')+(isSource?' draw-source':'')+(isNeighbor?' draw-neighbor':''));
+  const hasFeature=!!(h.explored&&h.feature!=='Standard'&&FEATURES[h.feature]?.color);
+  if(h.explored){
+   const t=TERRAIN[h.terrain]?.color;
+   if(hasFeature){
+    const gid=`grad-${h.terrain}-${h.feature}`;
+    if(!defs.querySelector('#'+gid)){
+     const lg=document.createElementNS(ns,'linearGradient');lg.setAttribute('id',gid);lg.setAttribute('x1','0');lg.setAttribute('y1','0');lg.setAttribute('x2','1');lg.setAttribute('y2','0');
+     [[0.25,t],[0.75,FEATURES[h.feature].color]].forEach(([o,c])=>{const s=document.createElementNS(ns,'stop');s.setAttribute('offset',o);s.setAttribute('stop-color',c);lg.appendChild(s);});
+     defs.appendChild(lg);
+    }
+    poly.style.fill=`url(#${gid})`;
+   }else if(t){poly.style.fill=t;}
+  }
+  g.appendChild(poly);
+  if(h.explored){
+   const rv=visRivers(h),rd=visRoads(h);
+   if(rv.length){const d=linePathD(x,y,rv);addPath(g,d,RIVER_STYLE.casing,9);addPath(g,d,RIVER_STYLE.line,5.5);}
+   if(rd.length){const d=linePathD(x,y,rd);addPath(g,d,ROAD_STYLE.casing,7);addPath(g,d,ROAD_STYLE.line,4);}
+   const hasS=!!h.settlement,ty=hasS?y+9:y;
+   const sz=hasFeature?(hasS?22:26):(hasS?26:34);
+   const tx=hasFeature?x-15:x,fx=x+15;
+   g.insertAdjacentHTML('beforeend',iconSVG(TERRAIN[h.terrain]?.icon,sz,`class="hex-ico" x="${tx-sz/2}" y="${ty-sz/2}"`));
+   if(hasFeature)g.insertAdjacentHTML('beforeend',iconSVG(FEATURES[h.feature].icon,sz,`class="hex-ico" x="${fx-sz/2}" y="${ty-sz/2}"`));
+   if(hasS){const sd=SETTLEMENTS[h.settlement.size];g.insertAdjacentHTML('beforeend',badgeSVG(x,y-22,sd.r,SET_BADGE.fill,SET_BADGE.ring,sd.icon,sd.r*1.35));}
+   if(h.encounter){const ed=ENCOUNTERS[h.encounter];g.insertAdjacentHTML('beforeend',badgeSVG(x,y+31,7.5,ed.color,'#fff',ed.icon,10));}
+   if(h.dungeon)g.insertAdjacentHTML('beforeend',badgeSVG(x+29,y-14,8.5,CONFIG.dungeonTypes[h.dungeon.type]?.color||'#8a6a4a','#fff','fa-dungeon',12));
+  }else{
+   const mark=document.createElementNS(ns,'text');mark.setAttribute('x',x);mark.setAttribute('y',y+7);mark.setAttribute('class','hex-label');mark.setAttribute('font-size','20');mark.setAttribute('opacity','.65');mark.textContent='?';g.appendChild(mark);
+  }
+  const co=document.createElementNS(ns,'text');co.setAttribute('x',x);co.setAttribute('y',y+R+13);co.setAttribute('class','hex-coord');co.textContent=`${h.q},${h.r}`;g.appendChild(co);
+  g.addEventListener('click',e=>{
+  if(drawMode){
+    if(!h.explored)return; // only allow drawing on explored hexes
+    if(e.shiftKey && drawSourceHex && drawSourceHex.id===h.id){
+      // Shift+click on source hex: draw to map edge
+      // Determine direction from mouse position relative to hex center
+      const rect=svg.getBoundingClientRect();
+      const cx=x, cy=y;
+      const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+      const dx=mx-cx, dy=my-cy;
+      // Find closest of 6 directions
+      let bestDir=0, bestDot=-Infinity;
+      for(let d=0; d<6; d++){
+        const a=d*Math.PI/3;
+        const dot=dx*Math.cos(a)+dy*Math.sin(a);
+        if(dot>bestDot){bestDot=dot; bestDir=d;}
+      }
+      if(!h[drawMode==='road'?'roads':'rivers'].includes(bestDir)){
+        h[drawMode==='road'?'roads':'rivers'].push(bestDir);
+        if(drawMode==='river' && h.riverOut===null) h.riverOut=bestDir;
+      }
+      render();
+      return;
+    }
+    if(!drawSourceHex){
+      drawSourceHex=h; // first click: select source
+      render(); // re-render to highlight source
+      return;
+    }
+    // Click on neighbor: connect and chain
+    if(addConnection(drawSourceHex,h,drawMode)){
+      drawSourceHex=h; // chain: target becomes new source
+      render();
+      return;
+    }
+    if(drawSourceHex.id===h.id){
+      // clicked same hex without shift - cancel
+      drawSourceHex=null;
+      render();
+    }else{
+      // clicked non-neighbor - show feedback and switch source
+      $('panelHint').textContent=`${drawMode==='road'?'Road':'River'} not drawn: hexes are not neighbors. Switched to new start hex.`;
+      drawSourceHex=h;
+      setTimeout(()=>{if(drawMode)$('panelHint').textContent=drawMode==='road'?'Click a hex to start, then click neighbors to chain. Shift+click a selected hex to draw to map edge. Click selected hex to cancel.':'Click a hex to start a river, then click neighbors to chain (flow follows clicks). Shift+click a selected hex to draw to map edge. Click selected hex to cancel.';},2000);
+      render();
+    }
+    return;
+  }
+  if(routeMode)routeClick(h);else if(!h.explored)explore(h);else{selectedId=h.id;render();}
+});
+  g.addEventListener('contextmenu',e=>{e.preventDefault();openEditor(h.id,e.clientX,e.clientY);});
+  g.addEventListener('mouseenter',e=>showTip(e,h));g.addEventListener('mousemove',moveTip);g.addEventListener('mouseleave',hideTip);
+  svg.appendChild(g);
+ });
+ if(route.length){
+  const rg=document.createElementNS(ns,'g');rg.setAttribute('class','route-layer');rg.setAttribute('pointer-events','none');
+  const pts=route.map(id=>pos.get(id));
+  if(pts.length>1){const d='M'+pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L');addPath(rg,d,'#000',7);rg.lastChild.setAttribute('opacity','.5');addPath(rg,d,'#ffd36b',3.5);rg.lastChild.setAttribute('stroke-dasharray','7 5');}
+  pts.forEach((p,i)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y-26);c.setAttribute('r',9);c.setAttribute('fill','#ffd36b');c.setAttribute('stroke','#3b2a10');c.setAttribute('stroke-width','1.5');rg.appendChild(c);
+   const tx=document.createElementNS(ns,'text');tx.setAttribute('x',p.x);tx.setAttribute('y',p.y-22.5);tx.setAttribute('text-anchor','middle');tx.setAttribute('font-size','10');tx.setAttribute('font-weight','700');tx.setAttribute('fill','#2b1d12');tx.textContent=i===0?'S':i;rg.appendChild(tx);});
+  svg.appendChild(rg);
+ }
+ const sectionHexes=viewHexes;
+ const ex=sectionHexes.filter(h=>h.explored);
+ $('totalStat').textContent=sectionHexes.length+(mapData.regions.length>1?` (section)`:'');
+ $('exploredStat').textContent=ex.length;$('unexploredStat').textContent=sectionHexes.length-ex.length;
+ $('specialStat').textContent=ex.filter(h=>h.feature!=='Standard').length;
+ $('settleStat').textContent=ex.filter(h=>h.settlement).length;
+ $('encStat').textContent=ex.filter(h=>h.encounter).length;
+ $('rollSelectedBtn').disabled=!selectedId||routeMode;$('clearSelectionBtn').disabled=!selectedId;$('autoRollBtn').disabled=sectionHexes.every(h=>h.explored);$('regenBtn').disabled=false;$('extendMapBtn').disabled=false;
+ $('rollInfo').style.display=lastRoll?'block':'none';
+ if(lastRoll){$('rollNumbers').textContent=`${lastRoll.terrainRoll??'—'} / ${lastRoll.featureRoll??'—'}`;$('rollDescription').textContent=`Terrain: ${lastRoll.terrain} · Feature: ${lastRoll.feature}${lastRoll.previous?` · Previous: ${lastRoll.previous}`:''}`;}
+ {const sh=getHex(selectedId);$('hexDungeonBtn').style.display=sh&&sh.dungeon?'':'none';}
+ // Route only within current section view
+ route=route.filter(id=>pos.has(id));
+ $('routeOut').innerHTML=routeHTML();
+ $('routeModeBtn').textContent=routeMode?'Planning route: ON':'Plan route';$('routeModeBtn').classList.toggle('primary',routeMode);
+ $('routeUndoBtn').disabled=!route.length;$('routeClearBtn').disabled=!route.length;
+ updateSectionNav();
+}
+
+/* ------------------------------------------------------------------
+   Hex editor
+------------------------------------------------------------------ */
+function openEditor(id,x,y){
+ editingId=id;const h=getHex(id);$('editHeading').textContent=`Edit hex ${id}`;
+ $('editTerrain').value=h.explored?h.terrain:'Unexplored';$('editFeature').value=h.feature||'Standard';
+ $('editEncounter').value=h.encounter||'None';
+ // Build settlement dropdown options first, then set value
+ const settlementOpts=['<option>None</option><option>Village</option><option>Town</option><option>City</option><option>Metropolis</option>'];
+ if(CONFIG.presetSettlements.length){settlementOpts.push(...CONFIG.presetSettlements.map(p=>`<option value="preset:${p.id}">${escHTML(p.name||p.size+' preset')}</option>`));}
+ $('editSettlement').innerHTML=settlementOpts.join('');
+ const settlementVal=h.settlement?(h.settlement.presetId?'preset:'+h.settlement.presetId:h.settlement.size):'None';
+ $('editSettlement').value=settlementVal;
+ $('editSettlementName').value=h.settlement?.name||'';$('editDungeon').innerHTML='<option value="">None</option>'+Object.keys(CONFIG.dungeonTypes).map(k=>`<option>${escHTML(k)}</option>`).join('');$('editDungeon').value=h.dungeon?.type||'';$('editDifficulty').value=h.travelOverride||'default';
+ const menu=$('editMenu');menu.classList.add('show');
+ const w=Math.min(270,innerWidth-16);menu.style.width=w+'px';menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-8))+'px';
+}
+function closeEditor(){$('editMenu').classList.remove('show');editingId=null;}
+$('saveEdit').onclick=()=>{
+ const h=getHex(editingId);
+ if(h){
+  const t=$('editTerrain').value;
+  if(t==='Unexplored'){h.explored=false;}else{h.explored=true;h.terrain=t;}
+  h.feature=$('editFeature').value;
+  const enc=$('editEncounter').value,priorEncounter=h.encounter;h.encounter=enc==='None'?null:enc;if(h.encounter!==priorEncounter)h.encounterDetail=null;if(h.encounter==='Creature')ensureCreatureEncounterDetail(h);else if(h.encounter!=='Creature')h.encounterDetail=null;
+  const sz=$('editSettlement').value,oldSize=h.settlement?.size;
+  if(sz==='None'||h.terrain==='Aquatic')h.settlement=null;
+  else if(sz.startsWith('preset:')){
+   const p=CONFIG.presetSettlements.find(x=>x.id===sz.slice(7));
+   if(p){mapData.hexes.forEach(x=>{if(x.settlement?.presetId===p.id)x.settlement=null;});h.settlement=makeSettlement(p.size||'Village');if(p.level!==''&&p.level!=null&&Number.isFinite(Number(p.level)))h.settlement.level=Number(p.level);h.settlement.name=p.name||'';h.settlement.presetId=p.id;}
+  }else if(!h.settlement||h.settlement.size!==sz)h.settlement=makeSettlement(sz);
+  if(h.settlement&&$('editSettlementName').value.trim())h.settlement.name=$('editSettlementName').value.trim();
+  h.travelOverride=$('editDifficulty').value==='default'?null:$('editDifficulty').value;
+  {const dt=$('editDungeon').value;if(!dt)h.dungeon=null;else if(h.dungeon?.type!==dt)h.dungeon={type:dt,difficulty:pickWeighted(Object.keys(CONFIG.dungeonDifficulties),k=>Number(CONFIG.dungeonDifficultyWeights[k])||0)||'Standard',name:''};}
+  const newSize=h.settlement?.size;if(oldSize!==newSize)regenerateRoads();
+  selectedId=h.id;route=route.filter(id=>getHex(id)?.explored);render();
+ }
+ closeEditor();
+};
+$('cancelEdit').onclick=closeEditor;
+document.addEventListener('click',e=>{if(!$('editMenu').contains(e.target))closeEditor();});
+
+/* ------------------------------------------------------------------
+   Connected map sections (shared boundary row/column)
+------------------------------------------------------------------ */
+function syncExtensionDimensions(){if(!mapData)return;ensureRegions();const reg=currentRegion();const d=$('extendDirection').value;const ns=d==='north'||d==='south';/* Lock dimensions to original map size for grid topology */$('extendCols').disabled=true;$('extendRows').disabled=true;$('extendCols').value=mapData.cols;$('extendRows').value=mapData.rows;}
+function showExtendModal(){if(!mapData)return;ensureRegions();const reg=currentRegion();
+ if(reg.links&&reg.links[$('extendDirection').value]!=null){/* allow creating another; links stay on first */}
+ $('extendConfig').value=JSON.stringify(cfgObject(),null,2);$('extendName').value='';$('extendCols').value=mapData.cols;$('extendRows').value=mapData.rows;syncExtensionDimensions();$('extendModal').classList.add('show');}
+function hideExtendModal(){$('extendModal').classList.remove('show');}
+function extendCurrentMap(){
+  if(!mapData)return;
+  ensureRegions();
+  let extCfg;try{extCfg=JSON.parse($('extendConfig').value);}catch(e){alert('Section configuration JSON is invalid: '+e.message);return;}
+  const oldCfg=cfgObject(),fromReg=currentRegion();
+  const dir0=$('extendDirection').value;
+  if(fromReg.links&&fromReg.links[dir0]!=null){
+   if(!confirm('This section already has a connected map to the '+dir0+'. Create another unlinked section in that direction? (You can still navigate the existing one with the arrow.)'))return;
+  }
+  // Lock extension dimensions to original map size for consistent grid topology
+  const origCols = mapData.cols;
+  const origRows = mapData.rows;
+  const cols = origCols;
+  const rows = origRows;
+  const dir = $('extendDirection').value;
+  // Use the current region's footprint for shift (not the global union)
+  const fromHexes = regionHexes(fromReg);
+  // In odd-r coordinates: visual column c = q + floor(r/2)
+  const getVisualCol = h => h.q + Math.floor(h.r/2);
+  const maxC = Math.max(...fromHexes.map(getVisualCol));
+  const minC = Math.min(...fromHexes.map(getVisualCol));
+  const maxR = Math.max(...fromHexes.map(h=>h.r)), minR = Math.min(...fromHexes.map(h=>h.r));
+  let boundary = [];
+  if(dir==='south') boundary = fromHexes.filter(h=>h.r===maxR);
+  if(dir==='north') boundary = fromHexes.filter(h=>h.r===minR);
+  if(dir==='east') boundary = fromHexes.filter(h=>getVisualCol(h)===maxC);
+  if(dir==='west') boundary = fromHexes.filter(h=>getVisualCol(h)===minC);
+  const existing = new Set(mapData.hexes.map(h=>h.id)), added = [];
+  Object.assign(CONFIG,{...CONFIG,...extCfg,SETTLEMENT_DENSITY:extCfg.settlementDensity??CONFIG.SETTLEMENT_DENSITY,ENCOUNTER_SCALE:extCfg.encounterScale??CONFIG.ENCOUNTER_SCALE});
+  
+  // Generate new hexes by extending from each boundary hex in the correct axial direction
+  // For pointy-top axial coordinates with odd-r staggering:
+  // - East/West: extend each boundary hex by 'cols' steps in q direction (same r)
+  // - North/South: extend each boundary hex by 'rows' steps in r direction with staggering
+  // Sort boundary for consistent ordering
+  boundary.sort((a,b) => dir==='east'||dir==='west' ? a.r-b.r : a.q-b.q);
+  
+  if(dir==='east' || dir==='west'){
+    // East/West: each boundary hex spawns a column of 'cols' hexes
+    // This creates a rectangular extension matching the original map's row count
+    const dq = dir==='east' ? 1 : -1;
+    for(let bi=0; bi<boundary.length; bi++){
+      const bHex = boundary[bi];
+      for(let c=1; c<=cols; c++){
+        const q = bHex.q + dq * c;
+        const r = bHex.r; // Same r coordinate for east/west extension
+        const id = coordId(q, r);
+        if(existing.has(id)) continue;
+        const h = blankHex(q, r); h.regionConfig = extCfg;
+        const prev = bHex;
+        const terrain = weightedTerrain(prev?.terrain||'Plains');
+        h.terrain = terrain; h.feature = weightedFeature(); h.explored = false; h.roll = {terrainRoll:rand20(), featureRoll:rand20()};
+        if(terrain!=='Aquatic' && extCfg.allowRandomSettlements!==false && randInt(1, Math.max(1, Number(extCfg.settlementDensity)||22))===1){
+          const size = pickWeighted(Object.keys(SETTLEMENTS), k=>Number(extCfg.settlementSizeWeights?.[k])||0);
+          if(size) h.settlement = makeSettlement(size);
+        }
+        h.encounter = rollEncounter(h); h.dungeon = rollHexDungeon(h); h.roads = []; h.rivers = [];
+        added.push(h); existing.add(id);
+      }
+    }
+  } else {
+    // North/South: each boundary hex spawns a column of 'rows' hexes with staggering
+    // In odd-r coordinates: visual column c = q + floor(r/2).
+    // To extend in a straight line, keep c constant: q_new = c - floor(r_new/2) = q_b + floor(r_b/2) - floor(r_new/2)
+    const dr = dir==='south' ? 1 : -1;
+    for(let bi=0; bi<boundary.length; bi++){
+      const bHex = boundary[bi];
+      for(let c=1; c<=rows; c++){
+        const r = bHex.r + dr * c;
+        // Apply odd-r staggering: maintain same visual column
+        const q = bHex.q + Math.floor(bHex.r/2) - Math.floor(r/2);
+        const id = coordId(q, r);
+        if(existing.has(id)) continue;
+        const h = blankHex(q, r); h.regionConfig = extCfg;
+        const prev = bHex;
+        const terrain = weightedTerrain(prev?.terrain||'Plains');
+        h.terrain = terrain; h.feature = weightedFeature(); h.explored = false; h.roll = {terrainRoll:rand20(), featureRoll:rand20()};
+        if(terrain!=='Aquatic' && extCfg.allowRandomSettlements!==false && randInt(1, Math.max(1, Number(extCfg.settlementDensity)||22))===1){
+          const size = pickWeighted(Object.keys(SETTLEMENTS), k=>Number(extCfg.settlementSizeWeights?.[k])||0);
+          if(size) h.settlement = makeSettlement(size);
+        }
+        h.encounter = rollEncounter(h); h.dungeon = rollHexDungeon(h); h.roads = []; h.rivers = [];
+        added.push(h); existing.add(id);
+      }
+    }
+  }
+  
+  if(!added.length){alert('Could not place a new section in that direction (coordinates already occupied). Try another direction or size.');Object.assign(CONFIG,oldCfg);return;}
+  mapData.hexes.push(...added);
+  // Keep hexMap in sync so pathfinding (rivers/roads) can see the new hexes
+  added.forEach(h=>hexMap.set(h.id,h));
+  // Rivers within the new section only
+  const sectionHexes=added;
+  try{
+   const land=sectionHexes.filter(h=>h.terrain!=='Aquatic');
+   let count=Math.max(0,Math.round(land.length/(CONFIG.RIVER_DENSITY||45)));
+   const srcW=h=>({Mountain:6,Arctic:2.5,Forest:1.5,Swamp:1.2,Plains:1,Desert:0.2}[h.terrain]??1);
+   const sources=[];
+   for(let k=0;k<count;k++){
+    const cands=land.filter(h=>!h.rivers.length&&!sources.some(s=>hexDist(s,h)<3));
+    const src=pickWeighted(cands,srcW);if(!src)break;sources.push(src);
+    const allowed=new Set(sectionHexes.map(h=>h.id));
+    const jit=new Map(sectionHexes.map(h=>[h.id,Math.random()*1.4]));
+    const {dist,prev}=dijkstra(src,h=>{if(!h||!allowed.has(h.id)||h.terrain==='Aquatic'||h.rivers.length)return Infinity;let c=1+(jit.get(h.id)||0);if(h.terrain==='Desert')c+=1.5;if(h.terrain==='Arctic')c+=1;if(h.terrain==='Mountain')c+=src.terrain==='Mountain'?0.5:3;return c;});
+    let best=null,bestScore=Infinity;
+    for(const [id,dv] of dist){const t=getHex(id);if(!t||t===src)continue;for(let d=0;d<6;d++){const m=nb(t,d);let sc;if(!m||!allowed.has(m.id))sc=dv+2.5;else if(m.terrain==='Aquatic')sc=dv;else if(m.rivers.length)sc=dv+0.6;else continue;sc+=Math.random()*0.4;if(sc<bestScore){bestScore=sc;best={t,d};}}}
+    if(!best)continue;
+    const path=pathTo(prev,best.t);
+    for(let i=0;i<path.length;i++){const d=i<path.length-1?dirTo(path[i],path[i+1]):best.d;link('rivers',path[i],d);path[i].riverOut=d;}
+   }
+   // Roads between settlements inside this extension only (not across sections)
+   genRoadsIn(sectionHexes);
+  }catch(err){console.warn('Section river/road generation skipped:',err);}
+  // Restore global CONFIG
+  Object.assign(CONFIG,{terrainWeights:oldCfg.terrainWeights,featureWeights:oldCfg.featureWeights,roadStrength:oldCfg.roadStrength,allowRandomSettlements:oldCfg.allowRandomSettlements,SETTLEMENT_DENSITY:oldCfg.settlementDensity,settlementSizeWeights:oldCfg.settlementSizeWeights,presetSettlements:oldCfg.presetSettlements,defaultHexMiles:oldCfg.defaultHexMiles,difficulty:oldCfg.difficulty,ENCOUNTER_SCALE:oldCfg.encounterScale,encounterWeights:oldCfg.encounterWeights,quickGroupWeights:oldCfg.quickGroupWeights,creatures:oldCfg.creatures});
+  const fromIdx=currentRegionIdx;
+  const newIdx=mapData.regions.length;
+  const newReg={id:newIdx,name:$('extendName').value.trim()||`${dir[0].toUpperCase()+dir.slice(1)} section`,direction:dir,cols,rows,config:extCfg,hexIds:added.map(h=>h.id),links:{n:null,s:null,e:null,w:null}};
+  // Bidirectional adjacency between the section we extended from and the new one
+  fromReg.links=fromReg.links||{n:null,s:null,e:null,w:null};
+  // Convert full-word direction to single-letter key for links
+  const dirKey = {north:'n', south:'s', east:'e', west:'w'}[dir];
+  const oppositeKey = oppositeDir(dirKey);
+  newReg.links[oppositeKey]=fromIdx;
+  if(fromReg.links[dirKey]==null)fromReg.links[dirKey]=newIdx;
+  
+  // GRID TOPOLOGY: Connect to adjacent regions in perpendicular directions
+  // If we extended east, check if there are regions north/south of the source region
+  // and connect the new region to their east neighbors (if they exist)
+  const perpDirs = (dir==='east'||dir==='west') ? ['north','south'] : ['east','west'];
+  perpDirs.forEach(pdir => {
+    const pKey = {north:'n', south:'s', east:'e', west:'w'}[pdir];
+    const oppPKey = oppositeDir(pKey);
+    // Check if source region has a neighbor in perpendicular direction
+    const perpNeighborIdx = fromReg.links[pKey];
+    if(perpNeighborIdx != null && perpNeighborIdx < mapData.regions.length){
+      const perpNeighbor = mapData.regions[perpNeighborIdx];
+      // Check if that perpendicular neighbor already has an extension in our direction
+      const perpExtIdx = perpNeighbor.links[dirKey];
+      if(perpExtIdx != null && perpExtIdx < mapData.regions.length){
+        // Link the new region to that perpendicular extension
+        newReg.links[pKey] = perpExtIdx;
+        mapData.regions[perpExtIdx].links[oppPKey] = newIdx;
+      }
+    }
+    // Also check opposite perpendicular direction
+    const perpNeighborIdx2 = fromReg.links[oppPKey];
+    if(perpNeighborIdx2 != null && perpNeighborIdx2 < mapData.regions.length){
+      const perpNeighbor2 = mapData.regions[perpNeighborIdx2];
+      const perpExtIdx2 = perpNeighbor2.links[dirKey];
+      if(perpExtIdx2 != null && perpExtIdx2 < mapData.regions.length){
+        newReg.links[oppPKey] = perpExtIdx2;
+        mapData.regions[perpExtIdx2].links[pKey] = newIdx;
+      }
+    }
+  });
+  
+  mapData.regions.push(newReg);
+  setMap(mapData);
+  hideExtendModal();
+  // Jump view to the newly created section
+  goToRegion(newIdx);
+}
+$('extendMapBtn').onclick=()=>mode==='dungeon'?showDelve():showExtendModal();$('extendDirection').onchange=syncExtensionDimensions;$('cancelExtend').onclick=hideExtendModal;$('createExtensionBtn').onclick=extendCurrentMap;$('extendModal').addEventListener('click',e=>{if(e.target===$('extendModal'))hideExtendModal();});
+
+/* ------------------------------------------------------------------
+   Buttons & legends
+------------------------------------------------------------------ */
+$('startBtn').onclick=showSetup;$('newMapBtn').onclick=()=>mode==='dungeon'?showDun():showSetup();$('cancelSetup').onclick=hideSetup;$('createMapBtn').onclick=()=>{try{cfgRead();createMap();}catch(e){}};
+$('rollSelectedBtn').onclick=()=>{const h=getHex(selectedId);if(!h)return;if(!h.explored)explore(h);else{rerollHex(h);render();}};
+$('clearSelectionBtn').onclick=()=>{selectedId=null;render();};
+$('autoRollBtn').onclick=autoRollAll;
+$('regenBtn').onclick=()=>{
+ if(!mapData)return;
+ if(!confirm('Re-roll all roads, rivers, settlements and encounters? Terrain and features are kept, but manual edits to those layers are lost.'))return;
+ generateNetwork();render();
+};
+$('routeModeBtn').onclick=()=>{routeMode=!routeMode;$('routeMsg').textContent='';render();};
+$('routeUndoBtn').onclick=()=>{route.pop();$('routeMsg').textContent='';render();};
+$('routeClearBtn').onclick=()=>{route=[];$('routeMsg').textContent='';render();};
+['partySpeed','mountToggle','mountSpeed','hexMiles','travelHours'].forEach(id=>$(id).addEventListener('change',()=>{if(mapData)$('routeOut').innerHTML=routeHTML();}));
+
+// Draw road/river mode
+function setDrawMode(mode){
+  drawMode=mode;drawSourceHex=null;
+  $('drawRoadBtn').classList.toggle('primary',mode==='road');
+  $('drawRiverBtn').classList.toggle('primary',mode==='river');
+  $('mapSvg').classList.toggle('draw-mode',!!mode);
+  if(mode){
+    const msg=mode==='road'
+      ?'Click a hex to start, then click neighbors to chain. Shift+click a selected hex to draw to map edge. Click selected hex to cancel.'
+      :'Click a hex to start a river, then click neighbors to chain (flow follows clicks). Shift+click a selected hex to draw to map edge. Click selected hex to cancel.';
+    $('panelHint').textContent=msg;
+    // Don't overwrite routeMsg - draw mode has its own hint area
+  }else{
+    $('panelHint').textContent='Left-click an unexplored hex to explore · Right-click any hex to edit';
+    render(); // refresh to remove highlight
+  }
+}
+$('drawRoadBtn').onclick=()=>setDrawMode(drawMode==='road'?null:'road');
+$('drawRiverBtn').onclick=()=>setDrawMode(drawMode==='river'?null:'river');
+
+function addConnection(a,b,type){
+  if(!a||!b||a.id===b.id)return false;
+  // Check if they are neighbors
+  const dq=b.q-a.q, dr=b.r-a.r;
+  const isNeighbor=(dq===0&&dr===1)||(dq===1&&dr===0)||(dq===1&&dr===-1)||(dq===0&&dr===-1)||(dq===-1&&dr===0)||(dq===-1&&dr===1);
+  if(!isNeighbor)return false;
+  // Find direction from a to b using global DIRS array (matches linePathD)
+  const dir=DIRS.findIndex(([dq,dr])=>dq===b.q-a.q&&dr===b.r-a.r);
+  if(dir===-1)return false;
+  const rev=opp(dir);
+  if(type==='road'){
+    if(!a.roads.includes(dir))a.roads.push(dir);
+    if(!b.roads.includes(rev))b.roads.push(rev);
+  }else if(type==='river'){
+    if(!a.rivers.includes(dir))a.rivers.push(dir);
+    if(!b.rivers.includes(rev))b.rivers.push(rev);
+    // Set riverOut for flow direction (from a to b)
+    if(a.riverOut===null)a.riverOut=dir;
+  }
+  return true;
+}
+{const L=legendHTML();
+ $('terrainLegend').innerHTML=L.t;$('featureLegend').innerHTML=L.f;$('settlementLegend').innerHTML=L.s;$('encounterLegend').innerHTML=L.e;$('lineLegend').innerHTML=L.m;
+ $('printLegend').innerHTML=`<div class="legend-grid" style="display:contents">${L.t}${L.f}${L.s}${L.e}${L.m}</div>`;
+}
+$('exportJsonBtn').onclick=()=>{
+ if(mode==='dungeon'){exportDungeon();return;}
+ if(!mapData){alert('Create a map first.');return;}
+ mapData.config=cfgObject();const blob=new Blob([JSON.stringify(mapData,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=(mapData.name||'hex-map').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.json';a.click();URL.revokeObjectURL(url);
+};
+$('importJsonBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());if(data&&data.kind==='dungeon'){loadDungeon(data);return;}if(mode==='dungeon')setMode('hex');if(!data||!Array.isArray(data.hexes)||!Number.isInteger(data.cols)||!Number.isInteger(data.rows)||data.hexes.length!==data.cols*data.rows)throw Error('This file does not look like a valid Hexbound map.');
+ const ids=new Set(data.hexes.map(h=>h.id));
+ for(const h of data.hexes){if(!ids.has(h.id)||!Number.isFinite(h.q)||!Number.isFinite(h.r)||!(h.terrain===null||TERRAIN[h.terrain])||!['Standard','Landmark','Secret','Resource'].includes(h.feature))throw Error('The map contains invalid hex data.');}
+ const dirs=a=>Array.isArray(a)?[...new Set(a.filter(d=>Number.isInteger(d)&&d>=0&&d<6))]:[];
+ const needsNetwork=!(data.version>=2);
+ for(const h of data.hexes){
+  h.roads=dirs(h.roads);h.rivers=dirs(h.rivers);h.riverOut=Number.isInteger(h.riverOut)?h.riverOut:null;
+  h.encounter=ENCOUNTERS[h.encounter]?h.encounter:null;h.encounterDetail=h.encounterDetail&&typeof h.encounterDetail==='object'?h.encounterDetail:null;if(h.encounter==='Creature')ensureCreatureEncounterDetail(h);
+  h.settlement=h.settlement&&SETTLEMENTS[h.settlement.size]?{...h.settlement,size:h.settlement.size,level:Number.isFinite(h.settlement.level)?h.settlement.level:makeSettlement(h.settlement.size).level,population:Number.isFinite(h.settlement.population)?h.settlement.population:makeSettlement(h.settlement.size).population}:null;
+  h.travelOverride=['open','difficult','greater'].includes(h.travelOverride)?h.travelOverride:null;h.dungeon=h.dungeon&&typeof h.dungeon==='object'&&h.dungeon.type?h.dungeon:null;
+ }
+ if(data.config){Object.assign(CONFIG,{...CONFIG,...data.config,SETTLEMENT_DENSITY:data.config.settlementDensity??CONFIG.SETTLEMENT_DENSITY,ENCOUNTER_SCALE:data.config.encounterScale??CONFIG.ENCOUNTER_SCALE});cfgSync();drawCreatureLegend();}
+ setMap({version:3,name:String(data.name||'Imported Map'),cols:data.cols,rows:data.rows,hexes:data.hexes,startingHex:data.startingHex||null,config:data.config||cfgObject(),regions:Array.isArray(data.regions)?data.regions:[]});
+ ensureRegions();
+ // Normalize region links for older saves
+ const dirKeyMap = {north:'n', south:'s', east:'e', west:'w'};
+ mapData.regions.forEach((r,i)=>{r.id=r.id??i;r.links=r.links||{n:null,s:null,e:null,w:null};if(r.direction&&r.links[oppositeDir(dirKeyMap[r.direction])]==null&&i>0){/* best-effort */}});
+ currentRegionIdx=0;
+ if(needsNetwork)generateNetwork();   // older (v1) maps get roads, rivers, settlements and encounters generated on import
+ selectedId=mapData.startingHex;lastRoll=null;render();
+ }catch(err){alert('Could not import map: '+err.message);}finally{e.target.value='';}
+};
+$('pdfBtn').onclick=()=>{
+ if(!(mode==='dungeon'?dun:mapData)){alert('Create a map first.');return;}
+ const svg=$('mapSvg'),vb=svg.viewBox.baseVal,landscape=vb.width>=vb.height;
+ let st=$('pageStyle');if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st);}
+ st.textContent=`@page{size:${landscape?'landscape':'portrait'};margin:10mm}@media print{:root{--print-h:${landscape?'130mm':'190mm'}}}`;
+ window.print();
+};
+
+const THREATS=[['Trivial',40,10],['Low',60,20],['Moderate',80,20],['Severe',120,30],['Extreme',160,40]];
+const CREATURE_XP=[[-4,10,'Low-threat lackey'],[-3,15,'Low- or moderate-threat lackey'],[-2,20,'Any lackey or standard creature'],[-1,30,'Any standard creature'],[0,40,'Any standard creature or low-threat boss'],[1,60,'Low- or moderate-threat boss'],[2,80,'Moderate- or severe-threat boss'],[3,120,'Severe- or extreme-threat boss'],[4,160,'Extreme-threat solo boss']];
+const QUICK_GROUPS={
+ 'Boss and Lackeys':{xp:120,parts:[[1,2],[4,-4]]},'Boss and Lieutenant':{xp:120,parts:[[1,2],[1,0]]},'Elite Enemies':{xp:120,parts:[[3,0]]},
+ 'Lieutenant and Lackeys':{xp:80,parts:[[1,0],[4,-4]]},'Mated Pair':{xp:80,parts:[[2,0]]},'Troop':{xp:80,parts:[[1,0],[2,-2]]},'Mook Squad':{xp:60,parts:[[6,-4]]}
+};
+function partyStats(){const n=Math.max(1,Math.min(12,Number($('encPartySize').value)||4)),lvl=Math.max(1,Math.min(20,Number($('encPartyLevel').value)||1));$('encPartySize').value=n;$('encPartyLevel').value=lvl;return {n,lvl};}
+function threatBudget(threat,n){const t=THREATS.find(x=>x[0]===threat);return Math.max(0,t[1]+(n-4)*t[2]);}
+function renderEncounterTables(){const {n,lvl}=partyStats();$('threatBudgetTable').innerHTML=`<table class="enc-table"><thead><tr><th>Threat</th><th>XP budget</th></tr></thead><tbody>${THREATS.map(t=>`<tr><td>${t[0]}</td><td>${threatBudget(t[0],n)} XP</td></tr>`).join('')}</tbody></table>`;$('creatureRoleTable').innerHTML=`<table class="enc-table"><thead><tr><th>Creature level</th><th>XP</th><th>Suggested role</th></tr></thead><tbody>${CREATURE_XP.map(r=>`<tr><td>PL ${r[0]>=0?'+':''}${r[0]} (${lvl+r[0]})</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;}
+function quickGroupResult(name){const {n,lvl}=partyStats(),g=QUICK_GROUPS[name];if(!g)return null;const budget=g.xp+(n-4)*(g.xp===40?10:g.xp===60?20:g.xp===80?20:30);const lines=g.parts.map(([count,offset])=>`${count} × level ${Math.max(-1,Math.min(25,lvl+offset))} creature${count===1?'':'s'} (PL ${offset>=0?'+':''}${offset})`);return {name,budget,lines,lvl};}
+function showGroup(name,hex=getHex(selectedId)){
+ const r=quickGroupResult(name);if(!r)return;
+ const creatureType=hex?randomCreatureType(hex):null;
+ $('encounterBuilderOut').innerHTML=`<div class="enc-out-title">${escHTML(r.name)}</div>${creatureType?`<p><b>Common creature type for ${escHTML(hex.terrain)}:</b> ${escHTML(creatureType)}</p>`:'<p class="hint">Select an explored hex to choose a terrain-appropriate creature type.</p>'}<p>${r.lines.map(escHTML).join('<br>')}</p><p class="hint">Base XP: ${QUICK_GROUPS[name].xp} · Party-adjusted XP budget: ${r.budget} · Party level ${r.lvl}</p>`;
+ return { ...r, creatureType };
+}
+function randomQuickGroup(){if(mode==='dungeon')return dunRandomGroup();const hex=getHex(selectedId);if(!hex||!hex.explored){$('encounterBuilderOut').textContent='Select an explored hex first so the creature type can match its terrain.';return;}const name=pickWeighted(Object.keys(QUICK_GROUPS),k=>Number(CONFIG.quickGroupWeights[k])||0);if(!name){$('encounterBuilderOut').textContent='All quick-group weights are zero. Enable at least one group in Configuration.';return;}
+  // Store as creature encounter on the hex
+  const r=quickGroupResult(name),creatureType=randomCreatureType(hex);
+  hex.encounter='Creature';
+  hex.encounterDetail={creatureType,group:r.name,partyLevel:r.lvl,partySize:partyStats().n,lines:r.lines,budget:r.budget};
+  ensureCreatureEncounterDetail(hex);
+  render();
+  showGroup(name,hex);}
+function rollSelectedEncounter(){if(mode==='dungeon')return dunRollEncounter();const h=getHex(selectedId);if(!h){$('encounterBuilderOut').textContent='Select a hex on the map first.';return;}if(!h.explored){$('encounterBuilderOut').textContent='Explore the selected hex before rolling an encounter.';return;}const type=pickWeighted(Object.keys(ENCOUNTERS),k=>Number(CONFIG.encounterWeights[k])||0);if(!type){$('encounterBuilderOut').textContent='All encounter type weights are zero. Configure at least one encounter type.';return;}h.encounter=type;h.encounterDetail=null;if(type==='Creature'){
+ const creatureType=randomCreatureType(h),group=pickWeighted(Object.keys(QUICK_GROUPS),k=>Number(CONFIG.quickGroupWeights[k])||0);
+ const result=group?quickGroupResult(group):null;
+ h.encounterDetail={creatureType,group:result?.name||null,partyLevel:result?.lvl??partyStats().lvl,partySize:partyStats().n,lines:result?.lines||[],budget:result?.budget??0};ensureCreatureEncounterDetail(h);
+ }
+ render();if(type==='Creature'){$('encounterBuilderOut').innerHTML=`<div class="enc-out-title">Creature encounter: ${escHTML(h.encounterDetail.creatureType||'Unknown creature family')}</div>${h.encounterDetail.group?`<p><b>${escHTML(h.encounterDetail.group)}</b></p><p>${h.encounterDetail.lines.map(escHTML).join('<br>')}</p><p class="hint">Hex ${escHTML(h.id)} · ${h.encounterDetail.budget} XP party-adjusted budget</p>`:''}<p class="hint">Terrain: ${escHTML(h.terrain)}</p>`;}else{$('encounterBuilderOut').innerHTML=`<div class="enc-out-title">${type} encounter</div><p>${escHTML(ENCOUNTERS[type].desc)} · Hex ${escHTML(h.id)}</p>`;}}
+function rollEncounterFlatcheck(){if(mode==='dungeon')return dunFlat();const h=getHex(selectedId);if(!h||!h.explored){$('encounterBuilderOut').textContent='Select an explored hex first.';return;}const dc=encounterDC(h),roll=rand20(),success=roll>=dc;$('encounterBuilderOut').innerHTML=`<div class="enc-out-title">Random encounter flat check: ${success?'Success':'No encounter'}</div><p>Rolled <b>${roll}</b> against DC <b>${dc}</b> for ${escHTML(h.terrain)} hex ${escHTML(h.id)}.</p><p class="hint">${success?'The check indicates a random encounter. Use “Roll encounter on selected hex” to determine its type.':'No random encounter occurs.'}</p>`;}
+$('encPartySize').addEventListener('change',renderEncounterTables);$('encPartyLevel').addEventListener('change',renderEncounterTables);$('randomGroupBtn').onclick=randomQuickGroup;$('rollEncounterBtn').onclick=rollSelectedEncounter;$('flatcheckBtn').onclick=rollEncounterFlatcheck;renderEncounterTables();
+
+function cfgObject(){return {version:1,terrainWeights:CONFIG.terrainWeights,featureWeights:CONFIG.featureWeights,roadStrength:CONFIG.roadStrength,allowRandomSettlements:CONFIG.allowRandomSettlements,settlementDensity:CONFIG.SETTLEMENT_DENSITY,settlementSizeWeights:CONFIG.settlementSizeWeights,presetSettlements:CONFIG.presetSettlements,defaultHexMiles:CONFIG.defaultHexMiles,difficulty:CONFIG.difficulty,encounterScale:CONFIG.ENCOUNTER_SCALE,encounterWeights:CONFIG.encounterWeights,quickGroupWeights:CONFIG.quickGroupWeights,creatures:CONFIG.creatures,...Object.fromEntries(DK.map(([k])=>[k,CONFIG[k]]))};}
+function cfgSync(){
+ $('terrainWeights').value=JSON.stringify(CONFIG.terrainWeights,null,2);$('featureWeights').value=JSON.stringify(CONFIG.featureWeights,null,2);
+ $('roadStrength').value=CONFIG.roadStrength;$('allowRandomSettlements').checked=CONFIG.allowRandomSettlements;$('settlementDensity').value=CONFIG.SETTLEMENT_DENSITY;$('settlementSizeWeights').value=JSON.stringify(CONFIG.settlementSizeWeights,null,2);
+ $('presetSettlements').value=JSON.stringify(CONFIG.presetSettlements,null,2);$('defaultHexMiles').value=CONFIG.defaultHexMiles;
+ $('difficultyConfig').value=JSON.stringify(CONFIG.difficulty,null,2);$('encounterScale').value=CONFIG.ENCOUNTER_SCALE;$('encounterWeights').value=JSON.stringify(CONFIG.encounterWeights,null,2);$('quickGroupWeights').value=JSON.stringify(CONFIG.quickGroupWeights,null,2);
+ normAll();$('creatureConfig').value=JSON.stringify(CONFIG.creatures,null,2);DK.forEach(([k,id])=>$(id).value=JSON.stringify(CONFIG[k],null,2));
+}
+function cfgRead(){
+ try{CONFIG.terrainWeights=JSON.parse($('terrainWeights').value);CONFIG.featureWeights=JSON.parse($('featureWeights').value);CONFIG.presetSettlements=JSON.parse($('presetSettlements').value||'[]');CONFIG.settlementSizeWeights=JSON.parse($('settlementSizeWeights').value);CONFIG.difficulty=JSON.parse($('difficultyConfig').value);CONFIG.encounterWeights=JSON.parse($('encounterWeights').value);CONFIG.quickGroupWeights=JSON.parse($('quickGroupWeights').value);CONFIG.creatures=JSON.parse($('creatureConfig').value);DK.forEach(([k,id])=>CONFIG[k]=JSON.parse($(id).value));normAll();}
+ catch(e){alert('Configuration JSON is invalid: '+e.message);throw e;}
+ CONFIG.presetSettlements=CONFIG.presetSettlements.map((p,i)=>({...p,id:p.id||'preset-'+(i+1),size:SETTLEMENTS[p.size]?p.size:'Village'}));
+ CONFIG.roadStrength=Math.max(0,Math.min(2,Number($('roadStrength').value)||0));CONFIG.allowRandomSettlements=$('allowRandomSettlements').checked;CONFIG.SETTLEMENT_DENSITY=Math.max(1,Number($('settlementDensity').value)||22);
+ CONFIG.defaultHexMiles=Math.max(.1,Number($('defaultHexMiles').value)||6);CONFIG.ENCOUNTER_SCALE=Math.max(0,Math.min(2,Number($('encounterScale').value)||0));
+}
+function drawCreatureLegend(){
+ const w=l=>normC(l).map(x=>`${escHTML(x.type)}${x.weight!==1?' ×'+x.weight:''}`).join(', ');
+ $('creatureTerrainLegend').innerHTML=Object.entries(CONFIG.creatures).map(([t,a])=>`<div class="legend-item"><span class="sw plain">${t.slice(0,2)}</span><span><b>${t}:</b> ${w(a)}</span></div>`).join('');
+ $('dunTypeLegend').innerHTML=Object.entries(CONFIG.dungeonTypes).map(([t,v])=>`<div class="legend-item"><span class="sw" style="background:${escHTML(v.color)}"></span><span><b>${escHTML(t)}:</b> ${w(v.creatures)}</span></div>`).join('');
+ const it=(c,i,l)=>`<div class="legend-item"><span class="sw round" style="background:${c};border-color:#fff">${iconSVG(i,15)}</span>${l}</div>`;
+ $('dunLegend').innerHTML=it('#c62f2f','fa-paw','Creature encounter')+it('#c62f2f','fa-skull','Boss encounter')+it('#e8782e','fa-triangle-exclamation','Trap')+it('#8a5cd6','fa-puzzle-piece','Puzzle')+it('#2f6b3a','fa-door-open','Entrance')+it('#2b1d12','fa-stairs','Stairs down')+`<div class="legend-item"><span class="sw line"><svg width="26" height="16"><path d="M2 8h22" stroke="#8a5a2b" stroke-width="4"/></svg></span>Door</div><div class="legend-item"><span class="sw line"><svg width="26" height="16"><path d="M2 8h22" stroke="#9b5cff" stroke-width="3.5" stroke-dasharray="4 3"/></svg></span>Secret door</div>`;
+}
+document.querySelectorAll('.setup-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.setup-tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.setup-pane').forEach(x=>x.classList.toggle('active',x.id==='pane-'+b.dataset.tab));});
+$('exportConfigBtn').onclick=()=>{try{cfgRead();const blob=new Blob([JSON.stringify(cfgObject(),null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='hexbound-area-config.json';a.click();URL.revokeObjectURL(u);}catch(e){}};
+$('importConfigBtn').onclick=()=>$('configFileInput').click();
+$('configFileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=JSON.parse(await f.text());Object.assign(CONFIG,{terrainWeights:c.terrainWeights||CONFIG.terrainWeights,featureWeights:c.featureWeights||CONFIG.featureWeights,roadStrength:c.roadStrength??1,allowRandomSettlements:c.allowRandomSettlements!==false,SETTLEMENT_DENSITY:c.settlementDensity||22,settlementSizeWeights:c.settlementSizeWeights||CONFIG.settlementSizeWeights,presetSettlements:c.presetSettlements||[],defaultHexMiles:c.defaultHexMiles||6,difficulty:c.difficulty||CONFIG.difficulty,ENCOUNTER_SCALE:c.encounterScale??.5,encounterWeights:c.encounterWeights||CONFIG.encounterWeights,quickGroupWeights:c.quickGroupWeights||CONFIG.quickGroupWeights,creatures:c.creatures||CONFIG.creatures});DK.forEach(([k])=>{if(c[k])CONFIG[k]=c[k];});cfgSync();drawCreatureLegend();}catch(err){alert('Could not import configuration: '+err.message);}finally{e.target.value='';}};
+cfgSync();drawCreatureLegend();
+/* shape lib is built after SHAPE_LABEL is defined */
+
+/* ------------------------------------------------------------------
+   DUNGEONCRAWL: dungeons built from connected 6x6 square blocks
+------------------------------------------------------------------ */
+
+// Custom shape editor state (must be let for localStorage reassignment)
+let customShapePattern = Array(36).fill(false);
+let customShapeName = 'Custom Shape';
+
+let mode='hex',dun=null,dunSel=null,dunFloor=0,dunSource=null,secId=null,secPos=null;const HEX_PRINT=$('printLegend').innerHTML;
+const CELL=22,BS=CELL*6,DIR4=[[0,-1],[1,0],[0,1],[-1,0]]; // N,E,S,W
+// PF2e DCs by level (GM Core), used for trap detect/disable and puzzle clue checks
+const TRAP_DC=[14,15,16,18,19,20,22,23,24,26,27,28,30,31,32,34,35,36,38,39,40];
+const TRAPS=['Pit trap','Poison dart launcher','Scything blade','Rune-triggered blast','Spear launcher','Hidden snare','Falling portcullis','Collapsing ceiling'];
+const PUZZLES=['Riddle door','Shifting floor tiles','Lever sequence','Mirror and light beams','Rune-matching pillars','Statue gallery'];
+const clampN=(v,a,b,d)=>Math.max(a,Math.min(b,Math.round(Number(v)||d)));
+const SHAPE_LABEL={
+ room:'Square chamber',angled:'Angled chamber',round:'Round chamber',cross:'Cross-shaped chamber',ring:'Pillared court',
+ diamond:'Diamond chamber',oval:'Oval chamber',ell:'L-shaped chamber',tee:'T-shaped chamber',hall:'Great hall',
+ pillars:'Pillared hall',cavern:'Irregular cavern',passage:'Passage',hexagon:'Hexagonal chamber',cruciform:'Cruciform nave',
+ crescent:'Crescent chamber',colonnade:'Colonnade',star:'Star chamber',cells:'Cell block',wedge:'Wedge chamber',
+ horseshoe:'Horseshoe chamber',dumbbell:'Twin chambers',quatrefoil:'Quatrefoil chamber',semicircle:'Apse (semicircle)',
+ octCourt:'Octagonal court',grotto:'Winding grotto',rubble:'Collapsed hall',spiral:'Spiral chamber',arena:'Arena pit',
+ gallery:'Side gallery',donut:'Annular chamber',zigzag:'Zigzag hall',alcove:'Alcove niche',throne:'Throne dais',
+ bifurcated:'Bifurcated hall',courtyard:'Open courtyard',vault:'Barrel vault',maze:'Maze cells',bridge:'Bridge chamber',
+ corridor:'Narrow corridor',snake:'Winding snake',needle:'Needle passage',cleft:'Narrow cleft',gauntlet:'Gauntlet run',
+ bottleneck:'Bottleneck',crosshair:'Crosshair hall',meander:'Meandering path',spur:'Side spur',channel:'Flood channel',
+  custom:'Custom shape'
+};
+const SHAPE_W={
+ room:4,angled:2,round:2,cross:1.5,ring:1.5,diamond:1.5,oval:2,ell:1.5,tee:1.5,hall:1.5,pillars:2,cavern:2,
+ hexagon:1.5,cruciform:1.5,crescent:1,colonnade:1.5,star:1,cells:1,wedge:1,horseshoe:1.5,dumbbell:1.5,quatrefoil:1,
+ semicircle:1,octCourt:1.5,grotto:1.5,rubble:1.5,spiral:1,arena:1.2,gallery:1.2,donut:1.2,zigzag:1,alcove:1.2,
+ throne:1,bifurcated:1,courtyard:1.2,vault:1.2,maze:1,bridge:1,corridor:1.5,snake:1.2,needle:1.2,cleft:1,
+ gauntlet:1.2,bottleneck:1,crosshair:1,meander:1.2,spur:1,channel:1,
+  custom:0
+};
+const rollShape=type=>pickWeighted(Object.keys(SHAPE_W),k=>SHAPE_W[k]*(CONFIG.dungeonTypes[type]?.shapes?.[k]??1));
+const hash=(s,i,j)=>{let h=2166136261;for(const c of s+'|'+i+'|'+j){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0)%1000/1000;};
+const baseShape=(sh,i,j,id)=>{const x=i-2.5,y=j-2.5;switch(sh){
+ case 'angled':return !(i+j<2||5-i+j<2||i+5-j<2||10-i-j<2);
+ case 'round':return Math.hypot(x,y)<=3.05;
+ case 'cross':return !((i<2||i>3)&&(j<2||j>3));
+ case 'ring':return !(i>1&&i<4&&j>1&&j<4);
+ case 'diamond':return Math.abs(x)+Math.abs(y)<=3;
+ case 'oval':return (x/3.05)**2+(y/2.2)**2<=1;
+ case 'ell':return i<=2||j>=3;
+ case 'tee':return j<=2||(i>1&&i<4);
+ case 'hall':return j>0&&j<5;
+ case 'pillars':return !((i===1||i===4)&&(j===1||j===4));
+ case 'cavern':return Math.hypot(x,y)<=2.2+hash(id,i,j)*1.5;
+ case 'hexagon':return Math.abs(x)+Math.abs(y)/2<=3.1;
+ case 'cruciform':return (i>1&&i<4)||(j>=1&&j<=2);
+ case 'crescent':return Math.hypot(x,y)<=3.05&&Math.hypot(x-1.4,y)>2.3;
+ case 'colonnade':return !(i%2&&j%2);
+ case 'star':return Math.abs(x)<=.9||Math.abs(y)<=.9||(Math.abs(Math.abs(x)-Math.abs(y))<=.5&&Math.hypot(x,y)<=3.2);
+ case 'cells':return (j>1&&j<4)||i===0||i===3;
+ case 'wedge':return Math.abs(x)<=.5+j*.5;
+ case 'horseshoe':return j<=1||j>=4||i<=1;
+ case 'dumbbell':return Math.hypot(x+1.7,y)<=1.7||Math.hypot(x-1.7,y)<=1.7||Math.abs(y)<=.6;
+ case 'quatrefoil':return Math.hypot(Math.abs(x)-1.6,Math.abs(y)-1.6)<=1.5||Math.abs(x)<=.6||Math.abs(y)<=.6;
+ case 'semicircle':return Math.hypot(x,y)<=3.05&&y>=-.6;
+ case 'octCourt':return !(i+j<2||5-i+j<2||i+5-j<2||10-i-j<2)&&!(i>1&&i<4&&j>1&&j<4);
+ case 'grotto':return Math.hypot(x,y)<=1.6+hash(id,i,j)*2.2;
+ case 'rubble':return (i>1&&i<4)||(j>1&&j<4)||hash(id,i,j)>=.22;
+ case 'spiral':{const a=Math.atan2(y,x),r=Math.hypot(x,y);return r<=3.1&&((a+Math.PI)/(2*Math.PI)+r/3.1)%1<.55;}
+ case 'arena':return Math.hypot(x,y)<=3.05&&!(Math.hypot(x,y)<=1.1);
+ case 'gallery':return j<=1||j>=4||(i>1&&i<4);
+ case 'donut':return Math.hypot(x,y)<=3.05&&Math.hypot(x,y)>=1.4;
+ case 'zigzag':return (j%2?i<=3:i>=2);
+ case 'alcove':return i<=3||(j>1&&j<4);
+ case 'throne':return j>=2||(i>1&&i<4);
+ case 'bifurcated':return i<=1||i>=4||(j>1&&j<4);
+ case 'courtyard':return i===0||i===5||j===0||j===5||(i>1&&i<4&&j>1&&j<4);
+ case 'vault':return j>0&&j<5&&!(i===1&&j===1)&&!(i===4&&j===1)&&!(i===1&&j===4)&&!(i===4&&j===4);
+ case 'maze':return !((i===1||i===3)&&(j===1||j===3))&&!((i===2)&&(j===0||j===5));
+ case 'bridge':return (j>1&&j<4)||i===0||i===5||(i===2||i===3);
+ case 'corridor':return i===2||i===3||j===2||j===3; // plus-shaped 2-wide; rotation makes 1-wide feel
+ case 'snake':return (j===0&&i<=3)||(i===3&&j<=3)||(j===3&&i>=2)||(i===2&&j>=3)||(j===5&&i>=2);
+ case 'needle':return j===2||j===3; // 2-row horizontal strip (rot for vertical)
+ case 'cleft':return i===2||i===3; // 2-col vertical strip
+ case 'gauntlet':return (i===2||i===3)||(j===0||j===5)||((j===2||j===3)&&(i<=1||i>=4));
+ case 'bottleneck':return (j<=1||j>=4)?(i>=1&&i<=4):(i===2||i===3);
+ case 'crosshair':return i===2||i===3||j===2||j===3;
+ case 'meander':return (j%2===0?(i<=3):(i>=2));
+ case 'spur':return (i>=1&&i<=4&&j>=1&&j<=4)||(i===5&&j>=2&&j<=3);
+ case 'channel':return j===2||j===3||(i===0||i===5);
+ default:return true;}};
+// Pure shape membership (ignores door arms) — used for edge slot matching
+const cellShapeOnly=(b,i,j)=>{
+ if(b.shape==='passage')return false;
+ let a=i,c=j;for(let r=0;r<(b.rot||0);r++)[a,c]=[5-c,a];
+ return baseShape(b.shape,a,c,b.id);
+};
+// Edge floor slots: along-index 0..5 on side d where the shape itself has floor
+function edgeSlots(b,d){
+ const slots=[];
+ for(let along=0;along<6;along++){
+  const i=d===0||d===2?along:(d===1?5:0),j=d===1||d===3?along:(d===2?5:0);
+  if(cellShapeOnly(b,i,j)||b.shape==='passage')slots.push(along);
+ }
+ // passages always open on the middle of declared doors
+ if(b.shape==='passage'&&(b.doors||[]).includes(d))return [2,3];
+ return slots;
+}
+// Choose door opening slots between two adjacent blocks (intersection of edge floors; fall back to each side's slots; then middle)
+function doorSlotsFor(b,d,neighbor){
+ const mine=edgeSlots(b,d);
+ if(!mine.length&&b.shape!=='passage')return [2,3]; // fallback so a door still opens somewhere
+ if(!neighbor)return mine.length?mine:[2,3];
+ const theirs=edgeSlots(neighbor,(d+2)%4);
+ const both=mine.filter(s=>theirs.includes(s));
+ if(both.length)return both;
+ // no exact overlap: pick closest pairs / union of near-middle slots present on either side
+ const prefer=[2,3,1,4,0,5];
+ const picked=[];
+ for(const s of prefer){if(mine.includes(s)||theirs.includes(s))picked.push(s);if(picked.length>=2)break;}
+ return picked.length?picked:(mine.length?mine:[2,3]);
+}
+function doorMeta(b,d){const m=(b.doorInfo&&b.doorInfo[d])||{};return {secret:!!m.secret};}
+function setDoorMeta(b,d,patch){b.doorInfo=b.doorInfo||{};b.doorInfo[d]={...doorMeta(b,d),...patch};if(!b.doorInfo[d].secret)delete b.doorInfo[d];}
+function isSecretDoor(b,d){return !!doorMeta(b,d).secret;}
+function linkDoor(a,b,d,opts){
+ // Connect a→b on direction d (and reverse). opts.secret forces secret; otherwise random chance.
+ if(!a.doors.includes(d))a.doors.push(d);
+ const rd=(d+2)%4;if(!b.doors.includes(rd))b.doors.push(rd);
+ const secret=opts&&opts.secret!=null?!!opts.secret:Math.random()<0.2;
+ if(secret){setDoorMeta(a,d,{secret:true});setDoorMeta(b,rd,{secret:true});}
+ else{setDoorMeta(a,d,{secret:false});setDoorMeta(b,rd,{secret:false});}
+}
+// Door arms: connect declared doors into the shape using matched edge slots (not only middle cells)
+const armAt=(d,i,j,slots,len)=>{
+ const along=d%2?j:i;
+ if(!slots.includes(along))return false;
+ if(d===0)return j<len;
+ if(d===1)return i>=6-len;
+ if(d===2)return j>=6-len;
+ return i<len;
+};
+const inShape=(b,i,j)=>{
+  const dr=b.doors||[];
+  if(b.shape==='passage')return dr.some(d=>armAt(d,i,j,doorSlotsFor(b,d,null),4));
+  // Custom shape: check the stored pattern (with rotation)
+  if(b.shape==='custom'){
+    let a=i,c=j;
+    for(let r=0;r<(b.rot||0);r++)[a,c]=[5-c,a];
+    return b.customPattern && b.customPattern[c*6+a];
+  }
+  let a=i,c=j;for(let r=0;r<(b.rot||0);r++)[a,c]=[5-c,a];
+  if(baseShape(b.shape,a,c,b.id))return true;
+  // short vestibules from each door slot into the room
+  return dr.some(d=>armAt(d,i,j,doorSlotsFor(b,d,null),2));
+};
+/* Shape library: mini previews, right-click rotate, drag onto sections */
+function shapePreviewSVG(shape,rot,size=48){
+ const cells=[];for(let j=0;j<6;j++)for(let i=0;i<6;i++){
+  let a=i,c=j;for(let r=0;r<(rot||0);r++)[a,c]=[5-c,a];
+  if(baseShape(shape,a,c,'preview'))cells.push(`<rect x="${i}" y="${j}" width="1" height="1" rx=".08"/>`);
+ }
+ return `<svg viewBox="-0.2 -0.2 6.4 6.4" width="${size}" height="${size}" aria-hidden="true"><rect x="0" y="0" width="6" height="6" fill="#120d08" rx=".3"/>${cells.map(c=>c.replace('/>',' fill="#d9a65c" opacity=".85"/>')).join('')}</svg>`;
+}
+function buildShapeLib(){
+  const lib=$('shapeLib');if(!lib)return;
+  const keys=Object.keys(SHAPE_LABEL).filter(k=>k!=='passage');
+  lib.innerHTML=keys.map(k=>{
+   if(k==='custom'){
+     // Custom tile: show the user's custom pattern
+     const cells=[];
+     for(let j=0;j<6;j++)for(let i=0;i<6;i++){
+       if(customShapePattern[j*6+i]) cells.push(`<rect x="${i}" y="${j}" width="1" height="1" rx=".08"/>`);
+     }
+     const svg = `<svg viewBox="-0.2 -0.2 6.4 6.4" width="52" height="52" aria-hidden="true"><rect x="0" y="0" width="6" height="6" fill="#120d08" rx=".3"/>${cells.map(c=>c.replace('/>',' fill="#d9a65c" opacity=".85"/>')).join('')}</svg>`;
+     return `<div class="shape-tile" draggable="true" data-shape="custom" data-rot="0" title="${escHTML(SHAPE_LABEL[k])} — right-click to edit">
+       ${svg}
+       <span class="slabel">${escHTML(SHAPE_LABEL[k])}</span>
+     </div>`;
+   }
+   const rot=shapeLibRots[k]||0;
+   return `<div class="shape-tile" draggable="true" data-shape="${k}" data-rot="${rot}" title="${escHTML(SHAPE_LABEL[k])} — right-click to rotate">
+     ${shapePreviewSVG(k,rot,52)}
+     <span class="slabel">${escHTML(SHAPE_LABEL[k])}</span>
+     ${rot?`<span class="srot">${rot*90}°</span>`:''}
+   </div>`;
+  }).join('');
+  lib.querySelectorAll('.shape-tile').forEach(tile=>{
+   tile.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    const sh=tile.dataset.shape;
+    if(sh==='custom'){
+      openCustomShapeEditor();
+    }else{
+      shapeLibRots[sh]=((shapeLibRots[sh]||0)+1)%4;
+      buildShapeLib();
+    }
+   });
+   tile.addEventListener('dragstart',e=>{
+    tile.classList.add('dragging');
+    e.dataTransfer.setData('text/plain',JSON.stringify({shape:tile.dataset.shape,rot:Number(tile.dataset.rot)||0}));
+    e.dataTransfer.effectAllowed='copy';
+   });
+   tile.addEventListener('dragend',()=>tile.classList.remove('dragging'));
+  });
+}
+
+function openCustomShapeEditor(){
+  $('customShapeModal').classList.add('show');
+  $('customShapeName').value = customShapeName;
+  renderCustomShapeGrid();
+}
+function closeCustomShapeEditor(){$('customShapeModal').classList.remove('show');}
+
+function renderCustomShapeGrid(){
+  const grid=$('customShapeGrid');
+  grid.innerHTML = '';
+  for(let j=0;j<6;j++){
+    for(let i=0;i<6;i++){
+      const idx = j*6 + i;
+      const cell = document.createElement('div');
+      cell.style.cssText = 'width:36px;height:36px;border:1px solid var(--line);background:' + (customShapePattern[idx] ? '#d9a65c' : '#120d08') + ';cursor:pointer;display:flex;align-items:center;justify-content:center;';
+      cell.dataset.idx = idx;
+      cell.addEventListener('click',()=>{
+        customShapePattern[idx] = !customShapePattern[idx];
+        renderCustomShapeGrid();
+      });
+      cell.addEventListener('contextmenu',e=>{
+        e.preventDefault();
+        customShapePattern[idx] = false;
+        renderCustomShapeGrid();
+      });
+      grid.appendChild(cell);
+    }
+  }
+}
+
+$('saveCustomShape').onclick=()=>{
+  customShapeName = $('customShapeName').value.trim() || 'Custom Shape';
+  closeCustomShapeEditor();
+  buildShapeLib(); // refresh the custom tile preview
+};
+$('cancelCustomShape').onclick=closeCustomShapeEditor;
+$('customShapeModal').addEventListener('click',e=>{if(e.target===$('customShapeModal'))closeCustomShapeEditor();});
+
+// Custom shape drop: when custom shape is dropped, we bake the pattern into the block
+function applyCustomShape(blockId,rot){
+  const b=dunBlock(blockId);if(!b)return;
+  b.shape='custom';
+  b.rot=rot||0;
+  b.customPattern = [...customShapePattern];
+  b.customName = customShapeName;
+  dunSel=blockId;
+  renderDungeon();
+}
+
+function applyCustomShapeEmpty(bx,by,rot){
+  if(!dun)return;
+  const fl=dun.floors[dunFloor];
+  if(fl.blocks.some(b=>b.bx===bx&&b.by===by))return;
+  const b={id:bx+','+by,bx,by,shape:'custom',rot:rot||0,doors:[],doorInfo:{},creature:null,trap:null,puzzle:null,start:false,stairs:false,
+    customPattern:[...customShapePattern], customName:customShapeName};
+  for(let d=0;d<4;d++){
+    const o=dunNb(fl,bx,by,d);if(!o)continue;
+    const slots=doorSlotsFor(b,d,o);
+    if(!slots.length&&b.shape!=='passage'&&o.shape!=='passage')continue;
+    linkDoor(b,o,d);
+  }
+  fl.blocks.push(b);dunSel=b.id;renderDungeon();
+}
+
+function applyShapeDrop(blockId,shape,rot){
+ const b=dunBlock(blockId);if(!b||!SHAPE_LABEL[shape])return;
+ b.shape=shape;b.rot=rot||0;dunSel=blockId;renderDungeon();
+}
+function applyShapeDropEmpty(bx,by,shape,rot){
+ if(!dun||!SHAPE_LABEL[shape])return;
+ const fl=dun.floors[dunFloor];
+ if(fl.blocks.some(b=>b.bx===bx&&b.by===by))return;
+ const b={id:bx+','+by,bx,by,shape,rot:rot||0,doors:[],doorInfo:{},creature:null,trap:null,puzzle:null,start:false,stairs:false};
+ // Auto-link doors to any existing orthogonal neighbors where edge floors can meet
+ for(let d=0;d<4;d++){
+  const o=dunNb(fl,bx,by,d);if(!o)continue;
+  const slots=doorSlotsFor(b,d,o);
+  if(!slots.length&&b.shape!=='passage'&&o.shape!=='passage')continue;
+  linkDoor(b,o,d);
+ }
+ fl.blocks.push(b);dunSel=b.id;renderDungeon();
+}
+buildShapeLib();
+const dunBlock=id=>dun?.floors[dunFloor]?.blocks.find(b=>b.id===id);
+const dunDiffs=()=>Object.keys(CONFIG.dungeonDifficulties);
+function dunCreature(fl,boss){
+ const creatureType=pickCreature(CONFIG.dungeonTypes[fl.type]?.creatures)||'Unknown creature family';
+ const group=boss?'Boss and Lackeys':pickWeighted(Object.keys(QUICK_GROUPS),k=>Number(CONFIG.quickGroupWeights[k])||0),r=group?quickGroupResult(group):null;
+ return {creatureType,group:r?.name||null,lines:r?.lines||[],budget:r?.budget||0,boss:!!boss};
+}
+function mkTrap(l){const level=clampN(l+randInt(-1,2),0,20);return {name:TRAPS[randInt(0,TRAPS.length-1)],kind:Math.random()<.3?'Complex':'Simple',level,dc:TRAP_DC[level]};}
+function mkPuzzle(l){const level=clampN(l,0,20);return {name:PUZZLES[randInt(0,PUZZLES.length-1)],level,dc:TRAP_DC[level]};}
+function genFloor(type,diff,n,gw,gh){
+ const D=CONFIG.dungeonDifficulties[diff]||Object.values(CONFIG.dungeonDifficulties)[0],lvl=partyStats().lvl,key=(x,y)=>x+','+y,m=new Map();
+ const mk=(x,y)=>({id:key(x,y),bx:x,by:y,shape:rollShape(type),doors:[],doorInfo:{},rot:randInt(0,3),creature:null,trap:null,puzzle:null,start:false,stairs:false});
+ const first=mk(randInt(0,gw-1),randInt(0,gh-1)),list=[first],want=Math.max(3,Math.round(gw*gh*.7));m.set(first.id,first);
+ for(let g=0;list.length<want&&g<600;g++){
+  const a=list[randInt(0,list.length-1)],d=randInt(0,3),nx=a.bx+DIR4[d][0],ny=a.by+DIR4[d][1];
+  if(nx<0||ny<0||nx>=gw||ny>=gh)continue;
+  let o=m.get(key(nx,ny));
+  if(!o){o=mk(nx,ny);m.set(o.id,o);list.push(o);linkDoor(a,o,d);}
+  else if(!a.doors.includes(d)&&Math.random()<.12){linkDoor(a,o,d);}   // occasional loop
+ }
+ first.start=true;
+ const dist=new Map([[first.id,0]]),q=[first];
+ while(q.length){const c=q.shift();c.doors.forEach(d=>{const o=m.get(key(c.bx+DIR4[d][0],c.by+DIR4[d][1]));if(o&&!dist.has(o.id)){dist.set(o.id,dist.get(c.id)+1);q.push(o);}});}
+ const far=list.reduce((a,b)=>dist.get(b.id)>dist.get(a.id)?b:a);far.stairs=true;
+ list.forEach(b=>{if(!b.start&&!b.stairs&&Math.random()<.25)b.shape='passage';});   // door-shaped corridor blocks
+ const fl={n,type,difficulty:diff,color:CONFIG.dungeonTypes[type]?.color||'#8a7a66',gw,gh,blocks:list};
+ list.forEach(b=>{if(b.start)return;
+  if(b===far||(b.shape!=='passage'&&Math.random()<D.creature))b.creature=dunCreature(fl,b===far);   // the far block holds the climactic encounter
+  if(Math.random()<D.trap)b.trap=mkTrap(lvl+(D.level||0));
+  if(b.shape!=='passage'&&Math.random()<D.puzzle)b.puzzle=mkPuzzle(lvl+(D.level||0));});
+ return fl;
+}
+function blockPaths(b,ox,oy,fl){
+ let f='',w='';
+ const slotCache={};
+ const slotsOf=d=>{
+  if(slotCache[d])return slotCache[d];
+  const nb=fl?dunNb(fl,b.bx,b.by,d):null;
+  return slotCache[d]=doorSlotsFor(b,d,nb);
+ };
+ for(let j=0;j<6;j++)for(let i=0;i<6;i++){
+  if(!inShape(b,i,j))continue;
+  const x=ox+i*CELL,y=oy+j*CELL;f+=`M${x} ${y}h${CELL}v${CELL}h-${CELL}z`;
+  DIR4.forEach(([dx,dy],d)=>{
+   const ni=i+dx,nj=j+dy,along=d%2?j:i;
+   let open;
+   if(ni>=0&&ni<6&&nj>=0&&nj<6)open=inShape(b,ni,nj);
+   else if((b.doors||[]).includes(d)){
+    // secret unfound doors still leave a wall gap (players can move once found); visually distinct stroke drawn later
+    open=slotsOf(d).includes(along);
+   }else open=false;
+   if(!open){const x1=x+(dx>0?CELL:0),y1=y+(dy>0?CELL:0);w+=dx?`M${x1} ${y}v${CELL}`:`M${x} ${y1}h${CELL}`;}
+  });
+ }
+ return {f,w};
+}
+function secHTML(b){
+ let h=`<div class="tip-row"><b>Shape</b> ${SHAPE_LABEL[b.shape]||'Square chamber'}${b.start?' · Entrance':''}${b.stairs?' · Stairs down':''}</div>`;
+ if(b.creature)h+=`<div class="tip-row"><b>${b.creature.boss?'Climactic encounter':'Creature encounter'}</b> ${escHTML(b.creature.creatureType)}${b.creature.group?` — ${escHTML(b.creature.group)} (${escHTML(b.creature.lines.join('; '))})`:''}</div>`;
+ if(b.trap)h+=`<div class="tip-row"><b>Trap</b> ${escHTML(b.trap.name)} · ${b.trap.kind} · level ${b.trap.level} · Perception / Thievery DC <b>${b.trap.dc}</b></div>`;
+ if(b.puzzle)h+=`<div class="tip-row"><b>Puzzle</b> ${escHTML(b.puzzle.name)} · level ${b.puzzle.level} · clue check DC <b>${b.puzzle.dc}</b></div>`;
+ const dirs=['N','E','S','W'];
+ const secrets=(b.doors||[]).filter(d=>isSecretDoor(b,d));
+ if(secrets.length)h+=`<div class="tip-row"><b>Secret connectors</b> ${secrets.map(d=>dirs[d]).join(', ')}</div>`;
+ if(!b.creature&&!b.trap&&!b.puzzle&&!secrets.length)h+='<div class="tip-row tip-dim">Empty section.</div>';
+ return h;
+}
+function renderDungeon(){
+ hideTip();const svg=$('mapSvg'),fl=dun?.floors[dunFloor];
+ $('dunEmpty').style.display=dun?'none':'';svg.style.display=dun?'block':'none';$('floorSel').style.display=dun?'':'none';$('extendMapBtn').disabled=!dun;
+ $('mapTitle').textContent=dun?dun.name:'Undelved Depths';
+ if(!dun){$('mapSubtitle').textContent='Create a dungeon, then explore it section by section.';$('dunInfo').innerHTML='<span class="hint">No dungeon yet.</span>';return;}
+ if(dunSel&&!dunBlock(dunSel))dunSel=null;
+ $('mapSubtitle').textContent=`Floor ${fl.n} · ${fl.type} · ${fl.difficulty} difficulty · Click to select · Right-click to edit or add sections · Hover for details`;
+ $('floorSel').innerHTML=dun.floors.map((f,i)=>`<option value="${i}">Floor ${f.n} — ${escHTML(f.difficulty)}</option>`).join('');$('floorSel').value=dunFloor;
+ const pad=30,W=fl.gw*BS+pad*2,H=fl.gh*BS+pad*2;
+ svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ let s=`<rect class="dun-bg" width="${W}" height="${H}" rx="10" fill="#120d08"/>`;
+ for(let by=0;by<fl.gh;by++)for(let bx=0;bx<fl.gw;bx++)if(!fl.blocks.some(o=>o.bx===bx&&o.by===by)){const x=pad+bx*BS,y=pad+by*BS;s+=`<g class="dun-empty" data-empty="${bx},${by}"><rect x="${x+3}" y="${y+3}" width="${BS-6}" height="${BS-6}" rx="8" fill="#ffffff08" stroke="#ffffff30" stroke-dasharray="5 5"/><text x="${x+BS/2}" y="${y+BS/2+8}" text-anchor="middle" font-size="24" fill="#ffffff40" pointer-events="none">＋</text></g>`;}
+ fl.blocks.forEach((b,idx)=>{
+  const ox=pad+b.bx*BS,oy=pad+b.by*BS,P=blockPaths(b,ox,oy,fl),cx=ox+BS/2,cy=oy+BS/2;
+  s+=`<g data-id="${b.id}" style="cursor:pointer"><rect x="${ox}" y="${oy}" width="${BS}" height="${BS}" fill="transparent"/><path d="${P.f}" fill="${fl.color}" stroke="#0006" stroke-width="1"/><path d="${P.w}" fill="none" stroke="#120d08" stroke-width="5" stroke-linecap="square"/>`;
+  (b.doors||[]).forEach(d=>{
+   const nb=dunNb(fl,b.bx,b.by,d),slots=doorSlotsFor(b,d,nb),secret=isSecretDoor(b,d);
+   const stroke=secret?'#9b5cff':'#8a5a2b';
+   const dash=secret?' stroke-dasharray="4 3"':'';
+   slots.forEach(along=>{
+    let x1,y1,x2,y2;
+    if(d===0){x1=ox+along*CELL;y1=oy;x2=x1+CELL;y2=oy;}
+    else if(d===1){x1=ox+BS;y1=oy+along*CELL;x2=x1;y2=y1+CELL;}
+    else if(d===2){x1=ox+along*CELL;y1=oy+BS;x2=x1+CELL;y2=y1;}
+    else{x1=ox;y1=oy+along*CELL;x2=x1;y2=y1+CELL;}
+    s+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${stroke}" stroke-width="${secret?3.5:4}" stroke-linecap="butt"${dash}/>`;
+   });
+  });
+  const ic=[b.creature&&[b.creature.boss?'fa-skull':'fa-paw','#c62f2f'],b.trap&&['fa-triangle-exclamation','#e8782e'],b.puzzle&&['fa-puzzle-piece','#8a5cd6']].filter(Boolean);
+  ic.forEach((v,i)=>{s+=badgeSVG(cx+(i-(ic.length-1)/2)*22,cy,9.5,v[1],'#fff',v[0],13);});
+  if(b.start)s+=badgeSVG(ox+16,oy+16,10,'#2f6b3a','#fff','fa-door-open',13);
+  if(b.stairs)s+=badgeSVG(ox+BS-16,oy+BS-16,10,'#2b1d12','#f4dc8f','fa-stairs',13);
+  s+=`<text x="${ox+BS-9}" y="${oy+14}" text-anchor="end" font-size="11" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke" pointer-events="none">${idx+1}</text>`;
+  if(b.id===dunSel)s+=`<rect x="${ox+2}" y="${oy+2}" width="${BS-4}" height="${BS-4}" class="dun-sel" fill="none" stroke="#f2c46f" stroke-width="3" stroke-dasharray="7 4" pointer-events="none"/>`;
+  s+='</g>';
+ });
+ svg.innerHTML=s;
+ svg.onclick=e=>{if(mode!=='dungeon')return;const g=e.target.closest('[data-id]');if(g){dunSel=g.dataset.id;renderDungeon();}};
+ svg.onmousemove=e=>{if(mode!=='dungeon')return;const g=e.target.closest('[data-id]'),b=g&&dunBlock(g.dataset.id);if(!b){hideTip();return;}const tip=$('hexTip'),i=fl.blocks.indexOf(b)+1;tip.innerHTML=`<h4>Section ${i}${b.name?' · '+escHTML(b.name):''}</h4><div class="tip-sub">${escHTML(fl.type)} · Floor ${fl.n}</div>${secHTML(b)}`;tip.classList.add('show');moveTip(e);};
+ svg.onmouseleave=hideTip;
+ svg.oncontextmenu=e=>{if(mode!=='dungeon')return;const g=e.target.closest('[data-id]'),em=e.target.closest('[data-empty]');if(g){e.preventDefault();openSec(g.dataset.id,e.clientX,e.clientY);}else if(em){e.preventDefault();const[bx,by]=em.dataset.empty.split(',').map(Number);openSec(null,e.clientX,e.clientY,{bx,by});}};
+ svg.ondragover=e=>{if(mode!=='dungeon')return;e.preventDefault();e.dataTransfer.dropEffect='copy';};
+  svg.ondrop=e=>{
+   if(mode!=='dungeon')return;e.preventDefault();
+   let data;try{data=JSON.parse(e.dataTransfer.getData('text/plain'));}catch(_){return;}
+   if(!data?.shape)return;
+   const g=e.target.closest('[data-id]');
+   if(g){
+     if(data.shape==='custom'){applyCustomShape(g.dataset.id,data.rot||0);return;}
+     applyShapeDrop(g.dataset.id,data.shape,data.rot||0);return;
+   }
+   const em=e.target.closest('[data-empty]');
+   if(em){const[bx,by]=em.dataset.empty.split(',').map(Number);
+     if(data.shape==='custom'){applyCustomShapeEmpty(bx,by,data.rot||0);return;}
+     applyShapeDropEmpty(bx,by,data.shape,data.rot||0);
+   }
+  };
+ const bl=fl.blocks,sel=dunBlock(dunSel),row=(a,b)=>`<div class="statline"><span>${a}</span><b>${b}</b></div>`;
+ $('dunInfo').innerHTML=row('Floor',`${fl.n} of ${dun.floors.length}`)+row('Type',escHTML(fl.type))+(dun.hexId&&mapData&&getHex(dun.hexId)?`<div class="statline"><span>Source hex ${escHTML(dun.hexId)}</span><b><button id="dunHexBtn" style="padding:3px 8px;font-size:11px">Show on map</button></b></div>`:'')+row('Difficulty',escHTML(fl.difficulty))+row('Sections',bl.length)+row('Creatures / traps / puzzles',`${bl.filter(b=>b.creature).length} / ${bl.filter(b=>b.trap).length} / ${bl.filter(b=>b.puzzle).length}`)+(sel?`<h4>Section ${bl.indexOf(sel)+1}${sel.name?' · '+escHTML(sel.name):''}</h4>${secHTML(sel)}`:'<p class="hint">Select a section for details.</p>');
+ $('dunInfo').insertAdjacentHTML('beforeend','<div class="enc-builder-actions"><button id="dunReroll"><i class="fa-solid fa-dice"></i> Re-roll this floor layout</button></div>');
+ $('dunReroll').onclick=()=>{if(!confirm('Generate a brand new layout for this floor? Manual edits to it are lost.'))return;dun.floors[dunFloor]=genFloor(fl.type,fl.difficulty,fl.n,fl.gw,fl.gh);dunSel=dun.floors[dunFloor].blocks[0].id;renderDungeon();};
+ const hb=$('dunHexBtn');if(hb)hb.onclick=()=>{selectedId=dun.hexId;setMode('hex');};
+ $('printLegend').innerHTML=`<div class="legend-grid" style="display:contents">${$('dunLegend').innerHTML}</div>`;
+ $('dunKey').innerHTML=`<b>${escHTML(dun.name)} — Floor ${fl.n} (${escHTML(fl.type)}, ${escHTML(fl.difficulty)})</b>`+bl.map((b,i)=>{const p=[];if(b.creature)p.push(`${b.creature.boss?'Boss':'Creatures'}: ${b.creature.creatureType}${b.creature.group?' ('+b.creature.group+')':''}`);if(b.trap)p.push(`Trap: ${b.trap.name} L${b.trap.level} DC ${b.trap.dc}`);if(b.puzzle)p.push(`Puzzle: ${b.puzzle.name} DC ${b.puzzle.dc}`);return `<div><b>${i+1}${b.name?' '+escHTML(b.name):''}</b> ${escHTML(p.join(' · ')||'—')}</div>`;}).join('');
+}
+// Encounter builder in dungeon mode: acts on the selected section
+function dunOut(h){$('encounterBuilderOut').innerHTML=h;}
+function dunRandomGroup(){
+  const b=dunBlock(dunSel);if(!b){dunOut('Select a dungeon section first.');return;}
+  const fl=dun.floors[dunFloor],name=pickWeighted(Object.keys(QUICK_GROUPS),k=>Number(CONFIG.quickGroupWeights[k])||0);if(!name){dunOut('All quick-group weights are zero.');return;}
+  const r=quickGroupResult(name),ct=pickCreature(CONFIG.dungeonTypes[fl.type]?.creatures)||'Unknown creature family';
+  // Store as creature encounter on the section
+  b.creature={
+    creatureType:ct,
+    group:r.name,
+    partyLevel:r.lvl,
+    partySize:partyStats().n,
+    lines:r.lines,
+    budget:r.budget,
+    boss:false
+  };
+  renderDungeon();
+  dunOut(`<div class="enc-out-title">${escHTML(r.name)}</div><p><b>Common creature type for ${escHTML(fl.type)}:</b> ${escHTML(ct)}</p><p>${r.lines.map(escHTML).join('<br>')}</p><p class="hint">Party-adjusted XP budget: ${r.budget} · Party level ${r.lvl}</p><p class="hint">Saved to section ${fl.blocks.indexOf(b)+1}.</p>`);}
+function dunRollEncounter(){
+ const b=dunBlock(dunSel);if(!b){dunOut('Select a dungeon section first.');return;}
+ b.creature=dunCreature(dun.floors[dunFloor],false);renderDungeon();
+ dunOut(`<div class="enc-out-title">Creature encounter: ${escHTML(b.creature.creatureType)}</div><p><b>${escHTML(b.creature.group||'')}</b></p><p>${b.creature.lines.map(escHTML).join('<br>')}</p><p class="hint">${b.creature.budget} XP party-adjusted budget</p>`);
+}
+function dunFlat(){
+ if(!dun){dunOut('Create a dungeon first.');return;}
+ const fl=dun.floors[dunFloor],dc=CONFIG.dungeonDifficulties[fl.difficulty]?.flat||16,roll=rand20(),ok=roll>=dc;
+ dunOut(`<div class="enc-out-title">Wandering monster check: ${ok?'Encounter':'None'}</div><p>Rolled <b>${roll}</b> against DC <b>${dc}</b> (${escHTML(fl.difficulty)} dungeon).</p><p class="hint">${ok?'Use “Roll encounter on selected hex” (acts on the selected section) to determine the creatures.':'The dungeon is quiet.'}</p>`);
+}
+// Section editor (edit an existing section, or add one to an empty slot)
+$('secShape').innerHTML='<option value="random">🎲 Random shape</option>'+[...Object.entries(SHAPE_LABEL).filter(([k])=>k!=='passage'),['passage','Passage (follows doors)']].map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const dunNb=(fl,bx,by,d)=>fl.blocks.find(o=>o.bx===bx+DIR4[d][0]&&o.by===by+DIR4[d][1]);
+function openSec(id,x,y,pos){
+ const fl=dun.floors[dunFloor],add=!id,b=add?{bx:pos.bx,by:pos.by,shape:'room',rot:0,doors:null,doorInfo:{}}:dunBlock(id);if(!b)return;
+ secId=id;secPos=pos||null;
+ $('secHeading').textContent=add?'Add section':`Edit section ${fl.blocks.indexOf(b)+1}`;$('secName').value=b.name||'';$('secShape').value=b.shape;$('secRot').value=b.rot||0;
+ $('secCreature').value=b.creature?(b.creature.boss?'b':'c'):'';$('secTrap').value=b.trap?.kind||'';$('secPuzzle').value=b.puzzle?'1':'';
+ $('secTrapLvl').value=b.trap?.level??b.puzzle?.level??clampN(partyStats().lvl+(CONFIG.dungeonDifficulties[fl.difficulty]?.level||0),0,20,0);
+ for(let d=0;d<4;d++){
+  const o=dunNb(fl,b.bx,b.by,d);$('secD'+d).disabled=!o;$('secD'+d).checked=!!o&&(b.doors?b.doors.includes(d):true);
+  $('secSec'+d).disabled=!o;$('secSec'+d).checked=!!doorMeta(b,d).secret;
+ }
+ $('secStart').checked=!!b.start;$('secStairs').checked=!!b.stairs;$('delSec').style.display=add?'none':'';
+ const m=$('secMenu');m.classList.add('show');const w=Math.min(300,innerWidth-16);m.style.width=w+'px';m.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-8))+'px';
+}
+function closeSec(){$('secMenu').classList.remove('show');secId=null;secPos=null;}
+$('saveSec').onclick=()=>{
+ const fl=dun.floors[dunFloor];let b=secId?dunBlock(secId):null;
+ if(!b&&secPos){b={id:secPos.bx+','+secPos.by,bx:secPos.bx,by:secPos.by,doors:[],doorInfo:{},creature:null,trap:null,puzzle:null,start:false,stairs:false};fl.blocks.push(b);}
+ if(b){const lv=clampN($('secTrapLvl').value,0,20,0);
+  b.name=$('secName').value.trim();{const sv=$('secShape').value;if(sv==='random'){b.shape=rollShape(fl.type);b.rot=randInt(0,3);}else{b.shape=sv;b.rot=Number($('secRot').value)||0;}}b.start=$('secStart').checked;b.stairs=$('secStairs').checked;
+  const c=$('secCreature').value;if(!c)b.creature=null;else if(!b.creature||b.creature.boss!==(c==='b'))b.creature=dunCreature(fl,c==='b');
+  const t=$('secTrap').value;if(!t)b.trap=null;else{b.trap=b.trap||mkTrap(lv);b.trap.kind=t;b.trap.level=lv;b.trap.dc=TRAP_DC[lv];}
+  if($('secPuzzle').value){b.puzzle=b.puzzle||mkPuzzle(lv);b.puzzle.level=lv;b.puzzle.dc=TRAP_DC[lv];}else b.puzzle=null;
+  b.doorInfo=b.doorInfo||{};
+  for(let d=0;d<4;d++){const o=dunNb(fl,b.bx,b.by,d),want=$('secD'+d).checked&&!!o,has=(b.doors||[]).includes(d);
+   if(want&&!has){linkDoor(b,o,d,{secret:$('secSec'+d).checked});}
+   else if(!want&&has){b.doors=b.doors.filter(x=>x!==d);if(o)o.doors=o.doors.filter(x=>x!==(d+2)%4);if(b.doorInfo)delete b.doorInfo[d];if(o?.doorInfo)delete o.doorInfo[(d+2)%4];}
+   else if(want){setDoorMeta(b,d,{secret:$('secSec'+d).checked});if(o)setDoorMeta(o,(d+2)%4,{secret:$('secSec'+d).checked});}
+  }
+  dunSel=b.id;}
+ closeSec();renderDungeon();
+};
+$('secSecretRoll').onclick=()=>{
+ const b=secId?dunBlock(secId):(dunSel?dunBlock(dunSel):null);if(!b){alert('Open or select a section first.');return;}
+ const dirs=(b.doors||[]).filter(d=>isSecretDoor(b,d));
+ if(!dirs.length){alert('This section has no secret connectors to search.');return;}
+ const d=dirs[0],lvl=partyStats().lvl,dc=TRAP_DC[Math.max(0,Math.min(20,lvl))]||15,roll=rand20(),ok=roll>=dc;
+ const name=['N','E','S','W'][d];
+ if(ok){
+  setDoorMeta(b,d,{secret:false});
+  const fl=dun.floors[dunFloor],o=dunNb(fl,b.bx,b.by,d);if(o)setDoorMeta(o,(d+2)%4,{secret:false});
+  if($('secSec'+d))$('secSec'+d).checked=false;
+  alert(`Secret door (${name}): revealed! Rolled ${roll} vs Perception DC ${dc}.`);
+  renderDungeon();
+ }else alert(`Secret door (${name}): still hidden. Rolled ${roll} vs Perception DC ${dc}.`);
+};
+$('delSec').onclick=()=>{
+ const fl=dun.floors[dunFloor],b=dunBlock(secId);
+ if(b&&fl.blocks.length>1&&confirm('Delete this section? Its slot becomes empty and neighboring doors are removed.')){
+  for(const d of b.doors){const o=dunNb(fl,b.bx,b.by,d);if(o)o.doors=o.doors.filter(x=>x!==(d+2)%4);}
+  fl.blocks=fl.blocks.filter(x=>x!==b);dunSel=null;}
+ closeSec();renderDungeon();
+};
+$('cancelSec').onclick=closeSec;document.addEventListener('click',e=>{if(!$('secMenu').contains(e.target))closeSec();});
+// Dialogs
+function showDun(pre){
+ $('dunType').innerHTML=Object.keys(CONFIG.dungeonTypes).map(k=>`<option>${escHTML(k)}</option>`).join('');
+ $('dunDiff').innerHTML=dunDiffs().map(k=>`<option>${escHTML(k)}</option>`).join('');
+ dunSource=pre?.hex?.id||null;
+ $('dunName').value='';$('dunName').placeholder=pre?.hex?`Dungeon at hex ${pre.hex.q},${pre.hex.r}`:'The Sunken Halls';
+ if(pre?.type)$('dunType').value=pre.type;if(pre?.difficulty)$('dunDiff').value=pre.difficulty;
+ DK.forEach(([k,id])=>$(id).value=JSON.stringify(CONFIG[k],null,2));
+ $('dunModal').classList.add('show');
+}
+function hideDun(){$('dunModal').classList.remove('show');}
+function createDungeon(){
+ try{DK.forEach(([k,id])=>CONFIG[k]=JSON.parse($(id).value));normAll();}catch(e){alert('Dungeon configuration JSON is invalid: '+e.message);return;}
+ const type=$('dunType').value,diff=$('dunDiff').value,name=$('dunName').value.trim()||$('dunName').placeholder;
+ dun={kind:'dungeon',version:1,name,type,difficulty:diff,hexId:dunSource,config:cfgObject(),floors:[genFloor(type,diff,1,clampN($('dunCols').value,2,6,4),clampN($('dunRows').value,2,5,3))]};
+ const src=dunSource&&getHex(dunSource);if(src?.dungeon)src.dungeon.name=name;
+ dunFloor=0;dunSel=dun.floors[0].blocks[0].id;dunSource=null;cfgSync();drawCreatureLegend();hideDun();render();
+}
+function nextDiff(d){const ns=dunDiffs();return ns[Math.min(Math.max(0,ns.indexOf(d))+1,ns.length-1)];}
+function showDelve(){
+ if(!dun)return;const f=dun.floors[dun.floors.length-1];
+ $('delveCols').value=f.gw;$('delveRows').value=f.gh;$('delveStep').checked=true;
+ $('delveHint').textContent=`Increase difficulty one step (${f.difficulty} → ${nextDiff(f.difficulty)})`;$('delveModal').classList.add('show');
+}
+function delve(){
+ const f=dun.floors[dun.floors.length-1],diff=$('delveStep').checked?nextDiff(f.difficulty):f.difficulty;
+ dun.floors.push(genFloor(f.type,diff,f.n+1,clampN($('delveCols').value,2,6,f.gw),clampN($('delveRows').value,2,5,f.gh)));
+ dunFloor=dun.floors.length-1;dunSel=dun.floors[dunFloor].blocks[0].id;$('delveModal').classList.remove('show');render();
+}
+function exportDungeon(){
+ if(!dun){alert('Create a dungeon first.');return;}
+ dun.config=cfgObject();const u=URL.createObjectURL(new Blob([JSON.stringify(dun,null,2)],{type:'application/json'})),a=document.createElement('a');
+ a.href=u;a.download=(dun.name||'dungeon').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-dungeon.json';a.click();URL.revokeObjectURL(u);
+}
+function loadDungeon(d){
+ if(!Array.isArray(d.floors)||!d.floors.length||d.floors.some(f=>!Array.isArray(f.blocks)||!f.blocks.length))throw Error('This file does not look like a valid Hexbound dungeon.');
+ for(const f of d.floors)for(const b of f.blocks){b.doors=Array.isArray(b.doors)?b.doors.filter(x=>Number.isInteger(x)?(x>=0&&x<4):(x&&x.d>=0&&x.d<4)).map(x=>Number.isInteger(x)?x:x.d):[];b.doorInfo=b.doorInfo&&typeof b.doorInfo==='object'?b.doorInfo:{};b.shape=SHAPE_LABEL[b.shape]?b.shape:'room';}
+ if(d.config)for(const[k]of DK)if(d.config[k])CONFIG[k]=d.config[k];
+ cfgSync();drawCreatureLegend();dun=d;dunFloor=0;dunSel=d.floors[0].blocks[0].id;setMode('dungeon');
+}
+function setMode(m){
+ mode=m;const dg=m==='dungeon';document.body.classList.toggle('dungeon',dg);
+ $('brandTitle').textContent=dg?'DUNGEONCRAWL':'HEXBOUND';$('brandSub').textContent=dg?'Dungeon map generator & delver':'Wilderness map generator & explorer';
+ $('brandMark').innerHTML=`<i class="fa-solid ${dg?'fa-dungeon':'fa-compass'}"></i>`;$('modeBtn').textContent=dg?'⇄ HEXBOUND':'⇄ DUNGEONCRAWL';
+ $('newMapBtn').textContent=dg?'＋ New dungeon':'＋ New map';$('extendMapBtn').textContent=dg?'⤓ Delve deeper':'＋ Extend map';
+ $('panelTitle').textContent=dg?'Dungeon map':'Overland map';$('panelHint').textContent=dg?'Click a section to select it · Right-click a section or empty slot to edit or add':'Left-click an unexplored hex to explore · Right-click any hex to edit';
+ $('rollEncounterBtn').textContent=dg?'Roll encounter on selected section':'Roll encounter on selected hex';$('flatcheckBtn').textContent=dg?'Roll wandering monster flat check':'Roll random encounter flat check';
+ document.title=dg?'Dungeoncrawl — Dungeon Map Generator':'Hexbound — Hex Map Generator';hideTip();closeSec();
+ if(!dg){$('printLegend').innerHTML=HEX_PRINT;if(!mapData){$('mapTitle').textContent='Uncharted Territory';$('mapSubtitle').textContent='Create a map, then explore neighboring hexes as your party travels.';$('mapSvg').style.display='none';$('extendMapBtn').disabled=true;$('emptyState').style.display='';}else $('mapSvg').style.display='block';}
+ render();
+}
+$('modeBtn').onclick=()=>setMode(mode==='dungeon'?'hex':'dungeon');
+$('startDunBtn').onclick=()=>showDun();$('cancelDun').onclick=hideDun();$('createDunBtn').onclick=createDungeon;
+$('cancelDelve').onclick=()=>$('delveModal').classList.remove('show');$('createDelveBtn').onclick=delve;
+$('floorSel').onchange=()=>{dunFloor=Number($('floorSel').value)||0;dunSel=null;renderDungeon();};
+$('hexDungeonBtn').onclick=()=>{const h=getHex(selectedId);if(!h?.dungeon)return;setMode('dungeon');showDun({type:h.dungeon.type,difficulty:h.dungeon.difficulty,hex:h});};
+document.querySelectorAll('.dun-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.dun-tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.dpane').forEach(x=>x.classList.toggle('active',x.id==='dpane-'+b.dataset.tab));});
+[$('dunModal'),$('delveModal')].forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+$('setupModal').addEventListener('click',e=>{if(e.target===$('setupModal'))hideSetup();});
+const loaded = loadFromLocalStorage();
+if (loaded && (mapData || dun)) {
+  // Successfully loaded saved state - render it
+  cfgSync();
+  drawCreatureLegend();
+  setMode(mode); // Update header/brand to match loaded mode
+  render();
+} else {
+  // No saved state or load failed - show setup
+  showSetup();
+}
+})();
+</script>
+</body>
+</html>
